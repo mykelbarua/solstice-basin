@@ -3,6 +3,10 @@
 **An ultra-realistic, fully procedural enclosed caldera sea at sunrise — in one self-contained HTML file.**
 Towering volcanic peaks ring a glassy ocean basin while the sun climbs out of an eastern mountain pass. Terrain, ocean, sky, mist, clouds, post-processing and the entire soundscape are generated at runtime with GLSL shaders, procedural geometry and the Web Audio API. No models, no textures, no HDRIs, no audio files.
 
+### ▶ **[Launch the live demo →](https://mykelbarua.github.io/solstice-basin/)**
+
+`https://mykelbarua.github.io/solstice-basin/` · desktop or laptop with a WebGL2 browser and sound on for the full effect.
+
 ![Solstice Basin at golden dawn](preview.jpg)
 
 > `sunrise.html` — 111 KB, single file. The only external dependency is Three.js r169, pinned through an import map (same version for `three` and `three/addons/`).
@@ -50,7 +54,9 @@ Towering volcanic peaks ring a glassy ocean basin while the sun climbs out of an
 
 ## Run it
 
-No build step, no install.
+**Live:** open **https://mykelbarua.github.io/solstice-basin/** — nothing to install.
+
+**Locally:** no build step either.
 
 ```bash
 # option 1 — just open the file
