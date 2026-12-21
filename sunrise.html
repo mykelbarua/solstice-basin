@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Solstice Basin — Golden Dawn</title>
+<style>
+  :root{
+    --glass: rgba(13, 17, 28, 0.44);
+    --glass-2: rgba(18, 23, 36, 0.58);
+    --line: rgba(255, 208, 158, 0.16);
+    --line-2: rgba(255, 208, 158, 0.30);
+    --txt: #f3ede4;
+    --dim: rgba(243, 237, 228, 0.58);
+    --amber: #ffc489;
+    --amber-2: #ff9f5e;
+    --radius: 18px;
+    --font: "Inter", "SF Pro Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", ui-monospace, Menlo, monospace;
+  }
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body{ margin:0; height:100%; overflow:hidden; background:#05070e; color:var(--txt); font-family:var(--font); }
+  canvas#gl{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; outline:none; }
+
+  /* ---------- Boot curtain ---------- */
+  #boot{ position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 70%, #1a1a35 0%, #070912 70%); transition:opacity 1.1s ease; pointer-events:none; }
+  #boot.gone{ opacity:0; }
+  #boot .inner{ text-align:center; }
+  #boot .t{ font-size:11px; letter-spacing:.42em; text-transform:uppercase; color:var(--amber); opacity:.85; }
+  #boot .bar{ width:190px; height:1px; margin:16px auto 0; background:rgba(255,255,255,.12); overflow:hidden; }
+  #boot .bar i{ display:block; height:100%; width:40%; background:linear-gradient(90deg, transparent, var(--amber), transparent); animation:bootslide 1.1s linear infinite; }
+  @keyframes bootslide{ from{ transform:translateX(-100%);} to{ transform:translateX(260%);} }
+
+  /* ---------- Overlay chrome ---------- */
+  .ui{ transition: opacity .6s ease, transform .6s ease; }
+  body.cinema .ui{ opacity:0 !important; pointer-events:none !important; }
+
+  .brand{ position:fixed; top:22px; left:24px; z-index:20; pointer-events:none; user-select:none; }
+  .brand .k{ display:flex; align-items:center; gap:8px; font-size:10px; letter-spacing:.4em; color:var(--amber); text-transform:uppercase; opacity:.9; }
+  .brand .k svg{ width:15px; height:15px; opacity:.9; }
+  .brand h1{ margin:6px 0 0; font-size:19px; font-weight:600; letter-spacing:.06em; text-shadow:0 2px 18px rgba(0,0,0,.55); }
+  .brand p{ margin:3px 0 0; font-size:10.5px; letter-spacing:.22em; color:var(--dim); text-transform:uppercase; }
+
+  /* ---------- Left control deck ---------- */
+  #deck{ position:fixed; left:20px; top:92px; z-index:22; width:292px; max-height:calc(100vh - 116px);
+         display:flex; flex-direction:column; border-radius:var(--radius); overflow:hidden;
+         background:linear-gradient(165deg, var(--glass-2), var(--glass) 60%);
+         -webkit-backdrop-filter: blur(22px) saturate(135%); backdrop-filter: blur(22px) saturate(135%);
+         border:1px solid var(--line); box-shadow: 0 24px 60px -18px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
+  #deck .head{ display:flex; align-items:center; justify-content:space-between; padding:12px 14px 10px 16px; border-bottom:1px solid rgba(255,255,255,.06); flex:none; }
+  #deck .head .ttl{ font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:var(--dim); }
+  #deck .head button{ all:unset; cursor:pointer; width:26px; height:26px; display:grid; place-items:center; border-radius:9px; color:var(--dim); transition:.25s; }
+  #deck .head button:hover{ color:var(--txt); background:rgba(255,255,255,.08); }
+  #deck .head button svg{ width:14px; height:14px; transition: transform .35s ease; }
+  #deck.collapsed{ width:292px; }
+  #deck.collapsed .body{ display:none; }
+  #deck.collapsed .head{ border-bottom:none; }
+  #deck.collapsed .head button svg{ transform: rotate(180deg); }
+  #deck .body{ padding:4px 16px 16px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color: rgba(255,200,150,.25) transparent; }
+  #deck .body::-webkit-scrollbar{ width:5px; } #deck .body::-webkit-scrollbar-thumb{ background:rgba(255,200,150,.22); border-radius:4px; }
+
+  .sec{ padding:13px 0 12px; border-bottom:1px solid rgba(255,255,255,.055); }
+  .sec:last-child{ border-bottom:none; padding-bottom:14px; }
+  .sec .cap{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:9px; }
+  .sec .cap .l{ font-size:9.5px; letter-spacing:.28em; text-transform:uppercase; color:var(--dim); }
+  .sec .cap .v{ font-family:var(--mono); font-size:11px; color:var(--amber); letter-spacing:.02em; white-space:nowrap; }
+  .sec .cap .v.dim{ color:var(--dim); }
+
+  /* range sliders */
+  input[type=range].rng{ -webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; cursor:pointer; display:block; margin:0; }
+  input[type=range].rng::-webkit-slider-runnable-track{ height:3px; border-radius:3px;
+     background: linear-gradient(90deg, var(--amber) 0%, var(--amber) var(--p, 50%), rgba(255,255,255,.14) var(--p, 50%), rgba(255,255,255,.14) 100%); }
+  input[type=range].rng::-moz-range-track{ height:3px; border-radius:3px; background:rgba(255,255,255,.14); }
+  input[type=range].rng::-moz-range-progress{ height:3px; border-radius:3px; background:var(--amber); }
+  input[type=range].rng::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:13px; height:13px; margin-top:-5px; border-radius:50%;
+     background: radial-gradient(circle at 35% 30%, #fff3e2, var(--amber) 65%, #c97a3a); box-shadow:0 0 0 4px rgba(255,180,110,.14), 0 2px 6px rgba(0,0,0,.5); transition: box-shadow .2s; }
+  input[type=range].rng:hover::-webkit-slider-thumb{ box-shadow:0 0 0 6px rgba(255,180,110,.22), 0 2px 8px rgba(0,0,0,.6); }
+  input[type=range].rng::-moz-range-thumb{ width:13px; height:13px; border:none; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff3e2, var(--amber) 65%, #c97a3a); box-shadow:0 0 0 4px rgba(255,180,110,.14); }
+
+  .timeRow{ display:flex; align-items:center; gap:12px; }
+  .timeRow .big{ font-family:var(--mono); font-size:21px; letter-spacing:.02em; color:#fff; min-width:86px; line-height:1; }
+  .timeRow .big small{ display:block; font-family:var(--font); font-size:9px; letter-spacing:.24em; color:var(--dim); margin-top:4px; text-transform:uppercase; }
+  .icobtn{ all:unset; flex:none; cursor:pointer; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; color:#1b1206;
+     background: radial-gradient(circle at 32% 28%, #ffe6c4, var(--amber) 58%, #e08a44); box-shadow: 0 6px 18px -4px rgba(255,150,70,.55), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .2s, filter .2s; }
+  .icobtn:hover{ transform: scale(1.06); filter:brightness(1.06); }
+  .icobtn:active{ transform: scale(.96); }
+  .icobtn svg{ width:15px; height:15px; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{ all:unset; cursor:pointer; flex:1 1 calc(50% - 6px); text-align:center; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase;
+         padding:8px 6px 7px; border-radius:10px; color:var(--dim); border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.03); transition:.22s; white-space:nowrap; }
+  .chip:hover{ color:var(--txt); border-color:rgba(255,255,255,.2); background:rgba(255,255,255,.06); }
+  .chip.on{ color:#22150a; border-color:transparent; background:linear-gradient(160deg, #ffe0b6, var(--amber) 55%, #f0a25a); box-shadow:0 6px 16px -6px rgba(255,150,70,.6); font-weight:600; }
+  .chip.wide{ flex-basis:100%; }
+  .chips.q3 .chip{ flex:1 1 calc(33.33% - 6px); padding:8px 2px; font-size:10px; }
+
+  .vols{ display:grid; grid-template-columns: 56px 1fr 30px; align-items:center; gap:4px 10px; margin-top:6px; }
+  .vols label{ font-size:9.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); }
+  .vols .vv{ font-family:var(--mono); font-size:10px; color:var(--dim); text-align:right; }
+
+  /* ---------- Floating right column ---------- */
+  #rightCol{ position:fixed; top:20px; right:22px; z-index:24; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+
+  #soundBtn{ all:unset; cursor:pointer; display:flex; align-items:center; gap:12px; padding:11px 18px 11px 13px; border-radius:999px; color:var(--txt);
+     background:linear-gradient(160deg, rgba(28,32,46,.62), rgba(14,17,28,.5)); -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%);
+     border:1px solid var(--line); box-shadow: 0 18px 44px -16px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.07); transition: border-color .3s, transform .2s, box-shadow .3s; user-select:none; }
+  #soundBtn:hover{ border-color:var(--line-2); transform: translateY(-1px); }
+  #soundBtn .orb{ width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.06); color:var(--dim); transition:.3s; }
+  #soundBtn.on .orb{ background:radial-gradient(circle at 34% 30%, #ffe7c8, var(--amber) 60%, #dd8842); color:#1c1105; box-shadow:0 0 22px rgba(255,170,90,.55); }
+  #soundBtn .orb svg{ width:15px; height:15px; }
+  #soundBtn .orb svg .wv{ opacity:0; transition: opacity .3s; }
+  #soundBtn.on .orb svg .wv{ opacity:1; }
+  #soundBtn .lbl{ display:flex; flex-direction:column; align-items:flex-start; line-height:1.1; }
+  #soundBtn .lbl b{ font-size:11px; letter-spacing:.24em; font-weight:600; text-transform:uppercase; }
+  #soundBtn .lbl span{ font-size:9px; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; margin-top:3px; }
+  #soundBtn .eq{ display:flex; align-items:flex-end; gap:2.5px; height:16px; width:22px; margin-left:2px; }
+  #soundBtn .eq i{ display:block; width:2.5px; height:20%; border-radius:2px; background:var(--amber); opacity:.35; transition: opacity .3s; }
+  #soundBtn.on .eq i{ opacity:.95; animation: eqb 1.15s ease-in-out infinite; }
+  #soundBtn.on .eq i:nth-child(2){ animation-delay:.18s; animation-duration:.95s; }
+  #soundBtn.on .eq i:nth-child(3){ animation-delay:.36s; animation-duration:1.35s; }
+  #soundBtn.on .eq i:nth-child(4){ animation-delay:.52s; animation-duration:1.05s; }
+  @keyframes eqb{ 0%,100%{ height:18%; } 50%{ height:92%; } }
+
+  .miniBtns{ display:flex; gap:8px; }
+  .ghost{ all:unset; cursor:pointer; display:flex; align-items:center; gap:7px; padding:8px 13px; border-radius:999px; font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--dim);
+     background:rgba(14,17,28,.42); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border:1px solid rgba(255,255,255,.08); transition:.25s; user-select:none; }
+  .ghost:hover{ color:var(--txt); border-color:var(--line-2); }
+  .ghost.on{ color:var(--amber); border-color:var(--line-2); }
+  .ghost svg{ width:12px; height:12px; }
+
+  /* telemetry */
+  #telemetry{ width:210px; border-radius:15px; padding:12px 14px 10px; background:linear-gradient(165deg, rgba(18,23,36,.55), rgba(10,13,22,.42));
+     -webkit-backdrop-filter: blur(18px) saturate(130%); backdrop-filter: blur(18px) saturate(130%); border:1px solid rgba(255,255,255,.08);
+     box-shadow:0 18px 44px -18px rgba(0,0,0,.55); display:none; }
+  #telemetry.show{ display:block; animation: fadein .45s ease; }
+  @keyframes fadein{ from{ opacity:0; transform: translateY(-6px);} to{ opacity:1; transform:none;} }
+  #telemetry .row{ display:flex; justify-content:space-between; align-items:baseline; padding:3.5px 0; font-family:var(--mono); font-size:11px; }
+  #telemetry .row span{ font-family:var(--font); font-size:9px; letter-spacing:.22em; color:var(--dim); text-transform:uppercase; }
+  #telemetry .row b{ font-weight:500; color:var(--amber); }
+  #telemetry .mode{ font-size:9px; letter-spacing:.24em; text-transform:uppercase; color:var(--dim); padding-bottom:7px; margin-bottom:5px; border-bottom:1px solid rgba(255,255,255,.07); display:flex; justify-content:space-between; }
+  #telemetry .mode em{ font-style:normal; color:var(--txt); }
+  #telemetry .bar{ height:2px; margin-top:8px; border-radius:2px; background:rgba(255,255,255,.08); overflow:hidden; }
+  #telemetry .bar i{ display:block; height:100%; width:50%; background:linear-gradient(90deg, rgba(255,196,137,.3), var(--amber)); transition: width .2s linear; }
+
+  /* bottom hint + cinema restore */
+  #hint{ position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:18; padding:8px 16px; border-radius:999px; font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:rgba(243,237,228,.62);
+     background:rgba(8,11,19,.36); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border:1px solid rgba(255,255,255,.06); white-space:nowrap; transition: opacity 1.2s ease; pointer-events:none; }
+  #hint b{ color:var(--amber); font-weight:600; }
+  #hint.gone{ opacity:0; }
+
+  #uiRestore{ position:fixed; right:22px; bottom:20px; z-index:40; opacity:0; pointer-events:none; transition: opacity .5s ease; }
+  body.cinema #uiRestore{ opacity:0; }
+  body.cinema.ui-peek #uiRestore{ opacity:.9; }
+  #fade{ position:fixed; inset:0; z-index:55; background:#04060c; opacity:0; pointer-events:none; transition: opacity .55s ease; }
+  #fade.on{ opacity:1; }
+
+  @media (max-width: 820px){
+    #deck{ left:12px; top:76px; width:min(280px, calc(100vw - 24px)); max-height:calc(100vh - 180px); }
+    .brand{ top:14px; left:14px; } .brand h1{ font-size:16px; } .brand p{ display:none; }
+    #rightCol{ top:12px; right:12px; }
+    #soundBtn{ padding:8px 12px; } #soundBtn .lbl span{ display:none; }
+    #telemetry{ width:170px; }
+    #hint{ display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0"></canvas>
+
+<div id="boot"><div class="inner">
+  <div class="t">Shaping the caldera</div>
+  <div class="bar"><i></i></div>
+</div></div>
+
+<!-- ======= UI OVERLAY ======= -->
+<div class="ui brand">
+  <div class="k">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20L9.5 6l4.2 7.6L16 10l6 10z"/><path d="M7.4 10.6l2.1 1.6 2-1.4"/></svg>
+    Solstice Basin
+  </div>
+  <h1>Golden Dawn</h1>
+  <p>Caldera Sea · Procedural Sunrise</p>
+</div>
+
+<aside id="deck" class="ui">
+  <div class="head">
+    <div class="ttl">Control Deck</div>
+    <button id="deckToggle" title="Collapse panel" aria-label="Collapse panel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+  </div>
+  <div class="body">
+    <!-- TIME -->
+    <section class="sec">
+      <div class="cap"><div class="l">Dawn Progress</div><div class="v" id="elevRead">+3.4° · 0.380</div></div>
+      <div class="timeRow">
+        <button class="icobtn" id="playBtn" title="Play / Pause sunrise (Space)" aria-label="Play or pause sunrise">
+          <svg id="playIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.8v14.4a1 1 0 001.52.85l11.2-7.2a1 1 0 000-1.7L8.52 3.95A1 1 0 007 4.8z"/></svg>
+        </button>
+        <div class="big"><span id="clockRead">05:41</span><small id="phaseRead">First Light</small></div>
+      </div>
+      <div style="margin-top:8px"><input class="rng" id="timeRng" type="range" min="0" max="1" step="0.0005" value="0.38" aria-label="Sunrise progress"></div>
+    </section>
+    <!-- CAMERA -->
+    <section class="sec">
+      <div class="cap"><div class="l">Camera</div><div class="v dim" id="modeRead">Free Orbit</div></div>
+      <div class="chips" id="camChips">
+        <button class="chip on" data-mode="free">Free Orbit</button>
+        <button class="chip" data-mode="orbit">Drone Orbit</button>
+        <button class="chip" data-mode="fpv">Wave Skim · FPV</button>
+        <button class="chip" data-mode="dive">Ridge Dive</button>
+        <button class="chip wide" data-mode="cliff">Cliff Vantage</button>
+      </div>
+    </section>
+    <!-- LENS -->
+    <section class="sec">
+      <div class="cap"><div class="l">Lens · FOV</div><div class="v" id="fovRead">58°</div></div>
+      <input class="rng" id="fovRng" type="range" min="26" max="86" step="0.5" value="58" aria-label="Field of view">
+    </section>
+    <!-- QUALITY -->
+    <section class="sec">
+      <div class="cap"><div class="l">Quality</div><div class="v dim" id="qualRead">Balanced · 1.5×</div></div>
+      <div class="chips" id="qualChips" style="grid-template-columns:1fr 1fr">
+        <button class="chip on" data-q="balanced">Balanced</button>
+        <button class="chip" data-q="ultra">Ultra</button>
+      </div>
+    </section>
+    <!-- AUDIO -->
+    <section class="sec">
+      <div class="cap"><div class="l">Acoustic Mix</div><div class="v dim" id="audioRead">Muted</div></div>
+      <div class="vols">
+        <label>Master</label><input class="rng" id="volMaster" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Master volume"><div class="vv" id="volMasterV">80</div>
+        <label>Waves</label><input class="rng" id="volOcean" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Ocean volume"><div class="vv" id="volOceanV">85</div>
+        <label>Wind</label><input class="rng" id="volWind" type="range" min="0" max="1" step="0.01" value="0.6" aria-label="Wind volume"><div class="vv" id="volWindV">60</div>
+      </div>
+    </section>
+  </div>
+</aside>
+
+<div id="rightCol" class="ui">
+  <button id="soundBtn" title="Toggle procedural morning soundscape">
+    <div class="orb">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.2L12 18.6V5.4L7.2 9.5H4z" fill="currentColor" stroke="none"/><path class="wv" d="M15.5 9a4.2 4.2 0 010 6M18 6.4a8 8 0 010 11.2"/></svg>
+    </div>
+    <div class="lbl"><b id="soundLabel">Sound Off</b><span id="soundSub">Tap to wake the shore</span></div>
+    <div class="eq"><i></i><i></i><i></i><i></i></div>
+  </button>
+  <div class="miniBtns">
+    <button class="ghost" id="teleBtn" title="Toggle drone telemetry">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4l2.2-5 3.2 10 2.4-5H21"/></svg>Telemetry
+    </button>
+    <button class="ghost" id="hideBtn" title="Hide interface (H)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Hide UI
+    </button>
+  </div>
+  <div id="telemetry">
+    <div class="mode"><span>Telemetry</span><em id="tMode">Free Orbit</em></div>
+    <div class="row"><span>Altitude</span><b id="tAlt">30.0 m</b></div>
+    <div class="row"><span>Shore Dist</span><b id="tDist">0 m</b></div>
+    <div class="row"><span>Lens FOV</span><b id="tFov">58.0°</b></div>
+    <div class="row"><span>Sun Elev</span><b id="tSun">+3.4°</b></div>
+    <div class="row"><span>Frame Rate</span><b id="tFps">60 fps</b></div>
+    <div class="bar"><i id="tBar"></i></div>
+  </div>
+</div>
+
+<button id="uiRestore" class="ghost" title="Show interface (H)">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>Show UI · H
+</button>
+
+<div id="hint" class="ui">Drag to orbit · Scroll to zoom · <b>H</b> hides the interface · <b>Space</b> runs the sunrise</div>
+<div id="fade"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+/* ==========================================================================
+   SOLSTICE BASIN — a procedural golden-dawn caldera sea
+   Everything on screen and in your ears is generated at runtime:
+   heightfield terrain, GLSL ocean, scattering sky, mist, post FX, Web Audio.
+   ========================================================================== */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const smoother = t => t * t * t * (t * (t * 6 - 15) + 10);
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const DEG = 180 / Math.PI;
+
+/* ------------------------------------------------------------------ *
+ *  Deterministic gradient noise (seeded) — terrain generation only
+ * ------------------------------------------------------------------ */
+const Perlin = (() => {
+  let s = 20261220 >>> 0;
+  const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const q = new Uint8Array(256), p = new Uint8Array(512);
+  for (let i = 0; i < 256; i++) q[i] = i;
+  for (let i = 255; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = q[i]; q[i] = q[j]; q[j] = t; }
+  for (let i = 0; i < 512; i++) p[i] = q[i & 255];
+  const GX = new Float32Array(16), GY = new Float32Array(16);
+  for (let i = 0; i < 16; i++) { GX[i] = Math.cos(i * TAU / 16); GY[i] = Math.sin(i * TAU / 16); }
+  function noise2(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = x - xi, yf = y - yi;
+    const X = xi & 255, Y = yi & 255;
+    const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+    const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+    const aa = p[p[X] + Y] & 15, ba = p[p[X + 1] + Y] & 15, ab = p[p[X] + Y + 1] & 15, bb = p[p[X + 1] + Y + 1] & 15;
+    const n00 = GX[aa] * xf + GY[aa] * yf;
+    const n10 = GX[ba] * (xf - 1) + GY[ba] * yf;
+    const n01 = GX[ab] * xf + GY[ab] * (yf - 1);
+    const n11 = GX[bb] * (xf - 1) + GY[bb] * (yf - 1);
+    const a = n00 + (n10 - n00) * u, b = n01 + (n11 - n01) * u;
+    return (a + (b - a) * v) * 1.42;
+  }
+  function fbm(x, y, oct = 4, lac = 2.03, gain = 0.5) {
+    let sum = 0, amp = 0.5, f = 1, norm = 0;
+    for (let i = 0; i < oct; i++) { sum += amp * noise2(x * f, y * f); norm += amp; f *= lac; amp *= gain; }
+    return sum / norm;
+  }
+  function ridged(x, y, oct = 5, lac = 2.1, gain = 0.52) {
+    let sum = 0, amp = 0.5, f = 1, w = 1, norm = 0;
+    for (let i = 0; i < oct; i++) {
+      let n = 1 - Math.abs(noise2(x * f + 17.3, y * f - 9.1));
+      n *= n;
+      sum += amp * n * w; norm += amp;
+      w = clamp(n * 1.6, 0, 1);
+      f *= lac; amp *= gain;
+    }
+    return sum / norm;
+  }
+  return { noise2, fbm, ridged };
+})();
+const { noise2, fbm, ridged } = Perlin;
+
+/* ------------------------------------------------------------------ *
+ *  World constants
+ * ------------------------------------------------------------------ */
+const EXT = 560;          // terrain half-extent (world units)
+const NSEG = 384;         // terrain grid segments → 385×385 vertices
+const G1 = NSEG + 1;
+const OCEAN_SIZE = 1080;
+const OCEAN_SEG = 344;
+const SEA = 0;
+
+const HOME_POS = new THREE.Vector3(-150, 30, 22);
+const HOME_TGT = new THREE.Vector3(40, 30, 0);
+const PASS_CENTER_X = 372;
+const SUN_AZ = Math.atan2(-HOME_POS.z, PASS_CENTER_X - HOME_POS.x); // sun aligns with the eastern saddle from home
+const PASS_AZ = 0.0;                                               // saddle azimuth in world space (+X)
+
+/* ------------------------------------------------------------------ *
+ *  Renderer, scene, camera, lights
+ * ------------------------------------------------------------------ */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x05070e, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, 1, 0.4, 9000);
+camera.position.copy(HOME_POS);
+camera.lookAt(HOME_TGT);
+
+const sunLight = new THREE.DirectionalLight(0xffffff, 3.0);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -640; sunLight.shadow.camera.right = 640;
+sunLight.shadow.camera.top = 640; sunLight.shadow.camera.bottom = -640;
+sunLight.shadow.camera.near = 40; sunLight.shadow.camera.far = 2800;
+sunLight.shadow.bias = -0.00035;
+sunLight.shadow.normalBias = 2.2;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+const hemiLight = new THREE.HemisphereLight(0x8a9cc8, 0x141821, 0.9);
+scene.add(hemiLight);
+
+/* ------------------------------------------------------------------ *
+ *  Shared uniforms — one object graph drives sky, sea, rock and mist
+ * ------------------------------------------------------------------ */
+const SU = {
+  uTime:      { value: 0 },
+  uSunDir:    { value: new THREE.Vector3(1, 0.06, 0) },
+  uSunElev:   { value: 3 },
+  uZenith:    { value: new THREE.Color(0x36457f) },
+  uHorSun:    { value: new THREE.Color(0xff9a5c) },
+  uHorAnti:   { value: new THREE.Color(0x7c6a92) },
+  uGlow:      { value: new THREE.Color(0xffb46a) },
+  uSunCol:    { value: new THREE.Color(0xffc070) },
+  uSunLight:  { value: new THREE.Color(0xffb37a) },
+  uSunI:      { value: 2.5 },
+  uCloudLit:  { value: new THREE.Color(0xff9d6a) },
+  uCloudShd:  { value: new THREE.Color(0x4c4568) },
+  uMistCool:  { value: new THREE.Color(0x9a8aa6) },
+  uMistWarm:  { value: new THREE.Color(0xffc08a) },
+  uDayness:   { value: 0.62 },
+  uScatter:   { value: 1.0 },
+  uHaloAmt:   { value: 1.0 },
+  uMistAmt:   { value: 0.8 },
+  uCloudCover:{ value: 0.62 },
+};
+
+/* Shared GLSL: noise, sky scattering, aerial perspective ------------------ */
+const GLSL_COMMON = /* glsl */`
+uniform float uTime;
+uniform vec3 uSunDir;
+uniform float uSunElev;
+uniform vec3 uZenith;
+uniform vec3 uHorSun;
+uniform vec3 uHorAnti;
+uniform vec3 uGlow;
+uniform vec3 uSunCol;
+uniform vec3 uSunLight;
+uniform float uSunI;
+uniform vec3 uCloudLit;
+uniform vec3 uCloudShd;
+uniform vec3 uMistCool;
+uniform vec3 uMistWarm;
+uniform float uDayness;
+uniform float uScatter;
+uniform float uHaloAmt;
+
+float hash21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = hash21(i), b = hash21(i + vec2(1.0, 0.0)), c = hash21(i + vec2(0.0, 1.0)), d = hash21(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float fbmN(vec2 p, int oct){
+  float s = 0.0, a = 0.5;
+  mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
+  for (int i = 0; i < 6; i++) {
+    if (i >= oct) break;
+    s += a * vnoise(p);
+    p = R * p * 2.03 + vec2(17.3, 9.1);
+    a *= 0.5;
+  }
+  return s;
+}
+
+// Rayleigh + Mie dawn sky. dir: view direction, y >= -1.
+vec3 skyBase(vec3 dir){
+  float y = dir.y;
+  float yy = max(y, 0.0);
+  vec2 dh = dir.xz / max(length(dir.xz), 1e-4);
+  vec2 sh = uSunDir.xz / max(length(uSunDir.xz), 1e-4);
+  float az = max(dot(dh, sh), 0.0);
+  float azW = pow(az, 2.6);
+  vec3 hor = mix(uHorAnti, uHorSun, azW);
+  float hz = exp(-yy * 3.4);
+  float hz2 = exp(-yy * 12.0);
+  vec3 col = mix(uZenith, hor, pow(hz, 1.12));
+  // bright warm seam right on the horizon, strongest toward the sun
+  col = mix(col, mix(uHorAnti, uGlow, azW), hz2 * 0.38);
+  // twilight wedge hugging the sun's azimuth before sunrise
+  col += uGlow * pow(az, 8.0) * exp(-yy * 7.0) * 0.42 * (0.30 + 0.70 * (1.0 - uDayness));
+  // Rayleigh symmetric phase + Mie forward lobe, attenuated by air mass
+  float cosT = dot(dir, uSunDir);
+  float pr = 0.0596 * (1.0 + cosT * cosT);
+  float g = 0.80;
+  float pm = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * cosT, 1e-4), 1.5);
+  float am = 1.0 / (yy + 0.085);
+  vec3 ext = exp(-vec3(0.075, 0.20, 0.48) * am * 1.1);
+  col += uSunLight * (pr * vec3(0.50, 0.72, 1.15) * 0.9 + pm * vec3(1.0, 0.60, 0.32) * 0.052) * (1.0 - ext) * uScatter;
+  // soft under-horizon fill
+  if (y < 0.0) col = mix(col, hor * 0.6, clamp(-y * 6.0, 0.0, 1.0));
+  return col;
+}
+
+// Aerial perspective: haze that matches the live horizon colour in any direction.
+vec3 aerialPerspective(vec3 col, vec3 wp){
+  vec3 v = wp - cameraPosition;
+  float d = length(v);
+  vec3 vd = v / max(d, 1e-4);
+  float density = 0.00062;
+  float f = 1.0 - exp(-pow(d * density, 1.45));
+  // valley haze pools low: thicker near the water line
+  float low = exp(-max(wp.y, 0.0) * 0.012);
+  f = clamp(f * (0.86 + 0.34 * low), 0.0, 0.97);
+  vec3 hdir = normalize(vec3(vd.x, max(vd.y * 0.35, 0.0) + 0.035, vd.z));
+  vec3 fogCol = skyBase(hdir);
+  return mix(col, fogCol, f);
+}
+`;
+
+/* ------------------------------------------------------------------ *
+ *  Dawn palette — keyframed by solar elevation (degrees)
+ * ------------------------------------------------------------------ */
+const STOPS = [
+  { e: -12, zen: 0x05091a, hs: 0x191533, ha: 0x0a0f2c, gl: 0x34235c, sun: 0xff4a26, light: 0x5560a8, sI: 0.55, hSky: 0x1e2856, hGnd: 0x05070f, hI: 0.85, cLit: 0x2c2448, cShd: 0x0f1328, mist: 0x24244a, sc: 0.55, halo: 0.55, exp: 1.12 },
+  { e: -7,  zen: 0x0a1030, hs: 0x2a1c48, ha: 0x131a3e, gl: 0x5a3a78, sun: 0xff5830, light: 0x7268b6, sI: 0.85, hSky: 0x283262, hGnd: 0x070912, hI: 1.00, cLit: 0x4a3058, cShd: 0x161b38, mist: 0x353058, sc: 0.70, halo: 0.70, exp: 1.10 },
+  { e: -3,  zen: 0x161c4a, hs: 0x5c2c58, ha: 0x232a56, gl: 0x9a4a7c, sun: 0xff6a35, light: 0xa875a0, sI: 1.15, hSky: 0x424a8c, hGnd: 0x0e101c, hI: 1.18, cLit: 0x7a4262, cShd: 0x242648, mist: 0x4e4270, sc: 0.85, halo: 0.85, exp: 1.07 },
+  { e: 0,   zen: 0x242a5e, hs: 0xa04a52, ha: 0x3d3562, gl: 0xd9604c, sun: 0xff8438, light: 0xd08678, sI: 1.70, hSky: 0x645e9a, hGnd: 0x1e1b2a, hI: 1.60, cLit: 0xd8806e, cShd: 0x272448, mist: 0x6c5c86, sc: 0.95, halo: 0.95, exp: 1.03 },
+  { e: 3.4, zen: 0x34447f, hs: 0xf69358, ha: 0x776890, gl: 0xffb266, sun: 0xffc070, light: 0xffb680, sI: 3.0,  hSky: 0x9c90b6, hGnd: 0x2d283b, hI: 2.05, cLit: 0xffc896, cShd: 0x363156, mist: 0x9386a4, sc: 1.05, halo: 1.0,  exp: 1.0 },
+  { e: 7,   zen: 0x3666b8, hs: 0xffc890, ha: 0x948eaa, gl: 0xffd090, sun: 0xffe0b0, light: 0xffd6a4, sI: 3.6,  hSky: 0xa8a8c4, hGnd: 0x2e2a34, hI: 1.75, cLit: 0xffc08a, cShd: 0x646286, mist: 0xa89fb2, sc: 1.0,  halo: 0.75, exp: 0.98 },
+  { e: 13,  zen: 0x2b6fca, hs: 0xffe6cc, ha: 0xa8c6ea, gl: 0xffe6c0, sun: 0xfff0dc, light: 0xfff0dc, sI: 4.0,  hSky: 0xa8c0e8, hGnd: 0x343a44, hI: 1.45, cLit: 0xffe0b8, cShd: 0x8a90ae, mist: 0xbdb8c4, sc: 0.9,  halo: 0.55, exp: 0.96 },
+  { e: 24,  zen: 0x2a6dd6, hs: 0xffeede, ha: 0xb4d0ee, gl: 0xfff0d6, sun: 0xfff5e6, light: 0xfff4e4, sI: 4.3,  hSky: 0xb0c8ea, hGnd: 0x3e444c, hI: 1.35, cLit: 0xffe8cc, cShd: 0xa2acc8, mist: 0xd0d2da, sc: 0.85, halo: 0.45, exp: 0.95 },
+];
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+const PAL = {
+  zen: new THREE.Color(), hs: new THREE.Color(), ha: new THREE.Color(), gl: new THREE.Color(),
+  sun: new THREE.Color(), light: new THREE.Color(), hSky: new THREE.Color(), hGnd: new THREE.Color(),
+  cLit: new THREE.Color(), cShd: new THREE.Color(), mist: new THREE.Color(),
+  sI: 3, hI: 1, sc: 1, halo: 1, exp: 1, day: 0.5, elev: 3,
+};
+function mixHex(target, a, b, t) { _cA.setHex(a); _cB.setHex(b); target.copy(_cA).lerp(_cB, t); }
+function samplePalette(e) {
+  let i = 0;
+  while (i < STOPS.length - 2 && e > STOPS[i + 1].e) i++;
+  const A = STOPS[i], B = STOPS[i + 1];
+  let t = clamp((e - A.e) / (B.e - A.e), 0, 1);
+  t = t * t * (3 - 2 * t);
+  mixHex(PAL.zen, A.zen, B.zen, t); mixHex(PAL.hs, A.hs, B.hs, t); mixHex(PAL.ha, A.ha, B.ha, t);
+  mixHex(PAL.gl, A.gl, B.gl, t); mixHex(PAL.sun, A.sun, B.sun, t); mixHex(PAL.light, A.light, B.light, t);
+  mixHex(PAL.hSky, A.hSky, B.hSky, t); mixHex(PAL.hGnd, A.hGnd, B.hGnd, t);
+  mixHex(PAL.cLit, A.cLit, B.cLit, t); mixHex(PAL.cShd, A.cShd, B.cShd, t); mixHex(PAL.mist, A.mist, B.mist, t);
+  PAL.sI = lerp(A.sI, B.sI, t); PAL.hI = lerp(A.hI, B.hI, t); PAL.sc = lerp(A.sc, B.sc, t);
+  PAL.halo = lerp(A.halo, B.halo, t); PAL.exp = lerp(A.exp, B.exp, t);
+  PAL.day = sstep(-5.5, 6.5, e);
+  PAL.elev = e;
+  PAL.twilight = 1 - sstep(-6, 5, e);
+}
+/* ==========================================================================
+   TERRAIN — 321×321 heightfield: caldera ring, coves, eastern pass, stacks
+   ========================================================================== */
+const COVES = [
+  { a: 0.92, w: 0.30, amt: 56 }, { a: -1.86, w: 0.26, amt: 44 }, { a: 2.62, w: 0.34, amt: 50 }, { a: -0.72, w: 0.24, amt: 30 },
+];
+const HEADLANDS = [
+  { a: 1.72, w: 0.20, amt: 26 }, { a: -2.72, w: 0.24, amt: 30 }, { a: 0.38, w: 0.16, amt: 22 }, { a: -0.38, w: 0.16, amt: 22 },
+];
+const OUTCROPS = [
+  { x: -66,  z: 80,  r: 14.5, h: 44, p: 1.55, seed: 1.7 },
+  { x: -52,  z: -96, r: 25, h: 34, p: 1.50, seed: 5.2 },
+  { x: -182, z: -44, r: 19, h: 24, p: 1.60, seed: 8.9 },
+  { x: 14,   z: 82,  r: 21, h: 12, p: 1.80, seed: 3.3 },
+  { x: 96,   z: -64, r: 26, h: 20, p: 1.60, seed: 6.1 },
+  { x: -24,  z: -128,r: 23, h: 14, p: 1.70, seed: 9.4 },
+  { x: 124,  z: 64,  r: 20, h: 13, p: 1.80, seed: 2.2 },
+  { x: -130, z: 128, r: 18, h: 21, p: 1.60, seed: 4.4 },
+];
+const VANTAGE = { x: -67.0, z: 81.0 };
+
+function shoreInfo(ang) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  let R = 206 + 34 * fbm(c * 1.3 + 3.7, s * 1.3 - 8.2, 4);
+  let cove = 0, head = 0;
+  for (let i = 0; i < COVES.length; i++) { const k = COVES[i]; const d = angDiff(ang, k.a) / k.w; cove += k.amt * Math.exp(-d * d); }
+  for (let i = 0; i < HEADLANDS.length; i++) { const k = HEADLANDS[i]; const d = angDiff(ang, k.a) / k.w; head += k.amt * Math.exp(-d * d); }
+  R = clamp(R + cove - head, 168, 332);
+  return { R, cove: clamp(cove / 42, 0, 1) };
+}
+function isletHeight(x, z, o) {
+  const dx = x - o.x, dz = z - o.z;
+  const q0 = Math.sqrt(dx * dx + dz * dz) / o.r;
+  if (q0 > 1.5) return -1e4;
+  const th = Math.atan2(dz, dx);
+  const wob = 1.0 + 0.24 * fbm(Math.cos(th) * 1.6 + o.seed * 2.3, Math.sin(th) * 1.6 - o.seed * 1.9, 3);
+  const q = q0 / wob;
+  if (q >= 1.0) return -1e4;
+  const t = 1 - q;
+  const crag = ridged(x * 0.085 + o.seed * 3.1, z * 0.085 - o.seed * 1.7, 4);
+  const fine = fbm(x * 0.21 + o.seed, z * 0.21 - o.seed, 3);
+  const base = Math.pow(clamp(t / 0.42, 0, 1), 1.05);
+  const crown = 0.56 + 0.58 * crag + 0.24 * fine + 0.12 * Math.sin(t * 11.0 + o.seed);
+  return o.h * base * crown;
+}
+function baseHeightAt(x, z) {
+  const r = Math.hypot(x, z), ang = Math.atan2(z, x);
+  const sh = shoreInfo(ang);
+  let h;
+  if (r >= sh.R) {
+    const dAz = angDiff(ang, PASS_AZ) + 0.05 * fbm(Math.cos(ang) * 3.3 + 1.1, Math.sin(ang) * 3.3 - 2.2, 3);
+    const g1 = Math.exp(-(dAz * dAz) / (0.125 * 0.125));
+    const g2 = Math.exp(-(dAz * dAz) / (0.36 * 0.36));
+    const passMul = (1 - 0.90 * g1) * (1 - 0.22 * g2);
+    const outerMul = 1 - 0.80 * sstep(445, 610, r);
+    const w = (104 + 46 * (0.5 + 0.5 * Math.sin(ang * 3.0 + 1.2)) + 56 * sh.cove) * (1 - 0.30 * g1);
+    const d = r - sh.R;
+    const u = clamp(d / w, 0, 1);
+    const m = 1 - Math.pow(1 - u, 2.2);
+    const massif = 0.74 + 0.55 * fbm(Math.cos(ang) * 1.7 + 7.1, Math.sin(ang) * 1.7 + 2.4, 3);
+    const R1 = ridged(x * 0.0021 + 4.1, z * 0.0021 - 2.3, 6);
+    const R2 = ridged(x * 0.0064 - 7.7, z * 0.0064 + 3.9, 5);
+    const R3 = ridged(x * 0.017 + 2.7, z * 0.017 - 6.1, 4);
+    const F1 = fbm(x * 0.019 + 1.3, z * 0.019 - 5.2, 4);
+    h = m * (70 * massif + 330 * R1 * Math.pow(m, 0.55) * massif + 140 * R2 * m * (0.22 + 0.78 * R1) + 34 * R3 * m * (0.2 + 0.8 * R2));
+    // radial buttresses + erosion gullies fluting the inner walls (irregular, polar-periodic)
+    const rib = ridged(Math.cos(ang) * 6.2 + 11.4, Math.sin(ang) * 6.2 - 3.7, 4);
+    const ribAmp = 0.45 + 0.65 * fbm(x * 0.0035 + 2.2, z * 0.0035 - 7.7, 2);
+    h *= 1.0 - 0.34 * rib * rib * ribAmp * sstep(0.05, 0.5, m) * (1.0 - 0.6 * g1);
+    h += (7.5 * F1 + 2.6 * fbm(x * 0.07, z * 0.07, 3) * m) * m;
+    h = Math.max(h * passMul * outerMul + 24 * g1 * m, 0.02);
+  } else {
+    const d = sh.R - r;
+    const K = 92 + sh.cove * 85;
+    let depth = 42 * d / (d + K);
+    depth += 2.4 * fbm(x * 0.02 + 3.0, z * 0.02 - 1.0, 3) * clamp(d / 20, 0, 1);
+    h = -Math.max(depth, 0);
+  }
+  return h;
+}
+function isletMaxAt(x, z, h) {
+  for (let i = 0; i < OUTCROPS.length; i++) {
+    const o = OUTCROPS[i];
+    const dx = x - o.x, dz = z - o.z;
+    if (dx * dx + dz * dz > 2.25 * o.r * o.r) continue;
+    const hi = isletHeight(x, z, o);
+    if (hi > h) h = hi;
+  }
+  return h;
+}
+function heightAt(x, z) { return isletMaxAt(x, z, baseHeightAt(x, z)); }
+
+/* ---- build the grids: heights (with stacks, drives textures & sampling) and bare rim (mesh) ---- */
+const heights = new Float32Array(G1 * G1);
+const heightsBare = new Float32Array(G1 * G1);
+let H_MIN = 1e9, H_MAX = -1e9;
+for (let j = 0; j < G1; j++) {
+  const z = (j / NSEG - 0.5) * 2 * EXT;
+  for (let i = 0; i < G1; i++) {
+    const x = (i / NSEG - 0.5) * 2 * EXT;
+    const hb = baseHeightAt(x, z);
+    const h = isletMaxAt(x, z, hb);
+    heightsBare[j * G1 + i] = hb;
+    heights[j * G1 + i] = h;
+    if (h < H_MIN) H_MIN = h;
+    if (h > H_MAX) H_MAX = h;
+  }
+}
+function sampleTerrain(x, z) {
+  let fx = (x / EXT * 0.5 + 0.5) * NSEG, fz = (z / EXT * 0.5 + 0.5) * NSEG;
+  fx = clamp(fx, 0, NSEG); fz = clamp(fz, 0, NSEG);
+  const ix = Math.min(Math.floor(fx), NSEG - 1), iz = Math.min(Math.floor(fz), NSEG - 1);
+  const tx = fx - ix, tz = fz - iz;
+  const k = iz * G1 + ix;
+  return lerp(lerp(heights[k], heights[k + 1], tx), lerp(heights[k + G1], heights[k + G1 + 1], tx), tz);
+}
+
+const floatLinear = renderer.extensions.has('OES_texture_float_linear');
+const heightTex = new THREE.DataTexture(heights, G1, G1, THREE.RedFormat, THREE.FloatType);
+heightTex.minFilter = heightTex.magFilter = floatLinear ? THREE.LinearFilter : THREE.NearestFilter;
+heightTex.wrapS = heightTex.wrapT = THREE.ClampToEdgeWrapping;
+heightTex.generateMipmaps = false;
+heightTex.needsUpdate = true;
+
+/* ---- shoreline distance field (chamfer transform → foam rings, aqua fringe, mist) ---- */
+const SHORE_RANGE = 17; // world units over which proximity decays
+const shoreProx = (() => {
+  const N = G1 * G1;
+  let seed = new Float32Array(N);
+  for (let k = 0; k < N; k++) { const h = heights[k]; if (h > -4.0 && h < 5.0) seed[k] = 1; }
+  // any cell that crosses the waterline seeds the field (catches sheer cliffs and stacks)
+  for (let j = 0; j < NSEG; j++) for (let i = 0; i < NSEG; i++) {
+    const k = j * G1 + i;
+    const h0 = heights[k] < 0;
+    if (h0 !== (heights[k + 1] < 0) || h0 !== (heights[k + G1] < 0)) { seed[k] = 1; seed[k + 1] = 1; seed[k + G1] = 1; seed[k + G1 + 1] = 1; }
+  }
+  const INF = 1e6;
+  const d = new Float32Array(N);
+  for (let k = 0; k < N; k++) d[k] = seed[k] ? 0 : INF;
+  const D2 = 1.4142;
+  for (let j = 0; j < G1; j++) for (let i = 0; i < G1; i++) {
+    const k = j * G1 + i; let v = d[k];
+    if (i > 0 && d[k - 1] + 1 < v) v = d[k - 1] + 1;
+    if (j > 0) {
+      if (d[k - G1] + 1 < v) v = d[k - G1] + 1;
+      if (i > 0 && d[k - G1 - 1] + D2 < v) v = d[k - G1 - 1] + D2;
+      if (i < NSEG && d[k - G1 + 1] + D2 < v) v = d[k - G1 + 1] + D2;
+    }
+    d[k] = v;
+  }
+  for (let j = NSEG; j >= 0; j--) for (let i = NSEG; i >= 0; i--) {
+    const k = j * G1 + i; let v = d[k];
+    if (i < NSEG && d[k + 1] + 1 < v) v = d[k + 1] + 1;
+    if (j < NSEG) {
+      if (d[k + G1] + 1 < v) v = d[k + G1] + 1;
+      if (i < NSEG && d[k + G1 + 1] + D2 < v) v = d[k + G1 + 1] + D2;
+      if (i > 0 && d[k + G1 - 1] + D2 < v) v = d[k + G1 - 1] + D2;
+    }
+    d[k] = v;
+  }
+  const cell = (2 * EXT) / NSEG;
+  const out = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const t = clamp(1 - (d[k] * cell) / SHORE_RANGE, 0, 1);   // 1 at the waterline → 0 at SHORE_RANGE
+    out[k] = t * t * (3 - 2 * t);
+  }
+  const tex = new THREE.DataTexture(out, G1, G1, THREE.RedFormat, THREE.FloatType);
+  tex.minFilter = tex.magFilter = floatLinear ? THREE.LinearFilter : THREE.NearestFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+})();
+
+const terrainGeo = new THREE.PlaneGeometry(2 * EXT, 2 * EXT, NSEG, NSEG);
+terrainGeo.rotateX(-Math.PI / 2);
+{
+  const pos = terrainGeo.attributes.position;
+  for (let k = 0; k < pos.count; k++) pos.setY(k, heightsBare[k]);
+  pos.needsUpdate = true;
+  terrainGeo.computeVertexNormals();
+  terrainGeo.computeBoundingSphere();
+}
+
+const TERRAIN_PARS = /* glsl */`
+varying vec3 vWPos;
+varying vec3 vWNormal;
+uniform float uBump;
+${GLSL_COMMON}
+float tBump(vec3 p, vec3 n){
+  vec2 tp = mix(vec2(p.x * 0.85 + p.z * 0.55, p.y), p.xz, clamp(abs(n.y), 0.0, 1.0));
+  float a = vnoise(tp * 0.36 + 1.7);
+  float b = vnoise(tp * 1.15 + 7.3);
+  float c = vnoise(tp * 2.9 + 23.1);
+  return a * 0.52 + b * 0.34 + c * 0.14;
+}
+vec3 tAlbedo(vec3 p, vec3 n, out float rough){
+  float h = p.y;
+  float slope = 1.0 - clamp(n.y, 0.0, 1.0);
+  // wall-aware coordinates: horizontal faces sample xz, vertical faces sample (x+z, y)
+  vec2 tp = mix(vec2(p.x * 0.85 + p.z * 0.55, p.y), p.xz, clamp(abs(n.y), 0.0, 1.0));
+  float n1 = fbmN(tp * 0.048, 3);
+  float n2 = fbmN(tp * 0.26, 2);
+  float warp = fbmN(tp * 0.013 + 3.0, 2);
+  float strataMod = 0.45 + 0.85 * fbmN(tp * 0.022 + 7.7, 2);
+  float band = sin(p.y * (0.34 + 0.24 * n1) + warp * 9.0 + p.x * 0.011 + p.z * 0.007);
+  float strata = (smoothstep(-0.20, 0.85, band) * 0.6 + 0.4 * n2) * strataMod;
+  float vstreak = fbmN(vec2((p.x + p.z) * 0.11 + p.y * 0.004, p.y * 0.014), 3);
+  float cracks = smoothstep(0.50, 0.76, vnoise(tp * 0.85 + 4.0));
+  // dark basalt → striated granite
+  vec3 basalt = vec3(0.075, 0.078, 0.090) * (0.58 + 0.78 * n1);
+  vec3 granite = vec3(0.38, 0.355, 0.32) * (0.40 + 1.05 * strata) * (0.72 + 0.55 * n1);
+  granite *= 0.80 + 0.42 * vstreak;
+  float graniteMask = smoothstep(0.14, 0.55, slope) * smoothstep(1.5, 12.0, h) * (0.55 + 0.45 * n1);
+  vec3 rock = mix(basalt, granite, clamp(graniteMask, 0.0, 1.0));
+  rock *= 0.66 + 0.34 * smoothstep(0.22, 0.78, n2);
+  rock *= 0.84 + 0.32 * vnoise(tp * 1.7 + 9.0);
+  // moss & scree at mid height on gentler shelves
+  float mid = smoothstep(8.0, 40.0, h) * (1.0 - smoothstep(130.0, 235.0, h + 40.0 * n1));
+  float mossMask = mid * smoothstep(0.55, 0.22, slope) * smoothstep(0.38, 0.68, n2 + 0.3 * n1);
+  vec3 moss = vec3(0.055, 0.080, 0.036) * (0.7 + 0.7 * n1);
+  vec3 scree = vec3(0.175, 0.158, 0.132) * (0.7 + 0.5 * n2);
+  rock = mix(rock, mix(scree, moss, clamp(smoothstep(0.45, 0.75, n1), 0.0, 1.0)), clamp(mossMask, 0.0, 1.0));
+  // frost & snow on upper peaks
+  float snowLine = 184.0 + 46.0 * n1;
+  float snow = smoothstep(snowLine, snowLine + 30.0, h + 26.0 * n2) * smoothstep(0.92, 0.40, slope);
+  snow = clamp(snow * (0.72 + 0.5 * n2), 0.0, 1.0);
+  rock = mix(rock, vec3(0.82, 0.86, 0.95), snow);
+  // wet waterline: dark glossy basalt with a breath of algae
+  float wash = 1.35 + 0.55 * sin(uTime * 0.75 + p.x * 0.05 + p.z * 0.043);
+  float wet = 1.0 - smoothstep(wash, wash + 3.4, h);
+  float algae = (1.0 - smoothstep(0.2, 2.4, h)) * 0.55;
+  vec3 wetCol = vec3(0.015, 0.018, 0.023) * (0.7 + 0.5 * n2);
+  wetCol = mix(wetCol, vec3(0.028, 0.038, 0.024), algae);
+  rock = mix(rock, wetCol, wet);
+  rock *= 1.0 - 0.45 * cracks * (1.0 - snow) * (1.0 - wet);
+  rough = mix(0.92, 0.64, strata * 0.5);
+  rough = mix(rough, 0.32, snow);
+  rough = mix(rough, 0.16, wet);
+  return rock;
+}
+`;
+
+const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0.0 });
+terrainMat.onBeforeCompile = (shader) => {
+  Object.assign(shader.uniforms, SU);
+  terrainMat.userData.uBump = { value: 3.4 };
+  shader.uniforms.uBump = terrainMat.userData.uBump;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nvarying vec3 vWNormal;')
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvWNormal = normalize(mat3(modelMatrix) * objectNormal);')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\n' + TERRAIN_PARS)
+    .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+      vec3 tNw = normalize(vWNormal);
+      float tRough = 0.9;
+      diffuseColor.rgb = tAlbedo(vWPos, tNw, tRough);`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = tRough;')
+    .replace('#include <normal_fragment_begin>', /* glsl */`#include <normal_fragment_begin>
+      {
+        vec3 Nw0 = normalize(vWNormal);
+        float bh = tBump(vWPos, Nw0);
+        vec3 dpx = dFdx(vWPos), dpy = dFdy(vWPos);
+        float dbx = dFdx(bh), dby = dFdy(bh);
+        vec3 r1 = cross(dpy, Nw0);
+        vec3 r2 = cross(Nw0, dpx);
+        float det = dot(dpx, r1);
+        vec3 grad = sign(det) * (dbx * r1 + dby * r2);
+        float bumpFade = mix(1.0, 0.20, smoothstep(110.0, 600.0, length(cameraPosition - vWPos)));
+        vec3 Nb = normalize(abs(det) * Nw0 - uBump * bumpFade * grad);
+        normal = normalize(mat3(viewMatrix) * Nb);
+      }`)
+    .replace('#include <opaque_fragment>', /* glsl */`
+      {
+        vec3 rimV = normalize(cameraPosition - vWPos);
+        float rim = pow(1.0 - clamp(dot(rimV, tNw), 0.0, 1.0), 3.2);
+        float rimSun = pow(max(dot(-rimV, uSunDir), 0.0), 2.0);
+        outgoingLight += (uSunLight * (uSunI * 0.085) + uZenith * 0.09) * rim * (0.30 + 0.70 * rimSun) * (0.4 + 0.6 * uDayness) * smoothstep(0.0, 30.0, vWPos.y);
+      }
+      outgoingLight = aerialPerspective(outgoingLight, vWPos);
+      #include <opaque_fragment>`);
+};
+terrainMat.customProgramCacheKey = () => 'solstice-terrain-1';
+
+const terrain = new THREE.Mesh(terrainGeo, terrainMat);
+terrain.castShadow = true;
+terrain.receiveShadow = true;
+terrain.frustumCulled = false;
+terrain.matrixAutoUpdate = false;
+scene.add(terrain);
+
+/* ---- sea stacks: dedicated high-resolution polar meshes (same procedural material) ---- */
+{
+  const ANG = 108, RAD = 26;
+  const group = new THREE.Group();
+  group.name = 'outcrops';
+  for (const o of OUTCROPS) {
+    const pos = [], idx = [];
+    for (let j = 0; j <= RAD; j++) {
+      const q = Math.pow(j / RAD, 0.92) * 1.14;
+      for (let i = 0; i <= ANG; i++) {
+        const th = i / ANG * TAU;
+        const wob = 1.0 + 0.24 * fbm(Math.cos(th) * 1.6 + o.seed * 2.3, Math.sin(th) * 1.6 - o.seed * 1.9, 3);
+        const rr = q * o.r * wob;
+        const x = o.x + Math.cos(th) * rr, z = o.z + Math.sin(th) * rr;
+        let y;
+        if (q < 0.998) y = isletHeight(x, z, o);
+        else {
+          const q1 = 0.998;
+          const y1 = isletHeight(o.x + Math.cos(th) * q1 * o.r * wob, o.z + Math.sin(th) * q1 * o.r * wob, o);
+          y = lerp(y1, -18, sstep(1.0, 1.14, q));
+        }
+        pos.push(x, y, z);
+      }
+    }
+    for (let j = 0; j < RAD; j++) for (let i = 0; i < ANG; i++) {
+      const a = j * (ANG + 1) + i, b = a + 1, c = a + ANG + 1, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, terrainMat);
+    m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    group.add(m);
+  }
+  scene.add(group);
+}
+
+/* ---- shoreline point cloud for audio coupling + telemetry ---- */
+const shorePts = [];
+{
+  const stride = 2;
+  const cand = [];
+  for (let j = 1; j < NSEG; j += stride) for (let i = 1; i < NSEG; i += stride) {
+    const k = j * G1 + i;
+    const h = heights[k];
+    if (h > -2.2 && h < 2.2) {
+      // confirm the cell really straddles the waterline
+      if ((heights[k + 1] < 0) !== (heights[k] < 0) || (heights[k + G1] < 0) !== (heights[k] < 0)) {
+        cand.push((i / NSEG - 0.5) * 2 * EXT, (j / NSEG - 0.5) * 2 * EXT);
+      }
+    }
+  }
+  const n = cand.length / 2;
+  const take = Math.min(n, 460);
+  for (let k = 0; k < take; k++) {
+    const idx = Math.floor(k * n / take);
+    shorePts.push({ x: cand[idx * 2], z: cand[idx * 2 + 1] });
+  }
+}
+function nearestShoreDist(x, z) {
+  let best = 1e9, bx = 0, bz = 0;
+  for (let i = 0; i < shorePts.length; i++) {
+    const p = shorePts[i];
+    const dx = x - p.x, dz = z - p.z;
+    const d = dx * dx + dz * dz;
+    if (d < best) { best = d; bx = p.x; bz = p.z; }
+  }
+  return { dist: Math.sqrt(best) - (Math.hypot(x, z) > 0 ? 0 : 0), x: bx, z: bz };
+}
+
+/* ==========================================================================
+   MIST — layered translucent ribbons pooling along the shoreline
+   ========================================================================== */
+const MIST_VERT = /* glsl */`
+uniform float uSeed;
+uniform float uWobble;
+varying vec3 vW;
+${GLSL_COMMON}
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  float und = vnoise(wp.xz * 0.011 + vec2(uTime * 0.012, uSeed * 5.0));
+  float und2 = vnoise(wp.xz * 0.034 - vec2(uTime * 0.02, uSeed * 2.0) + 3.0);
+  wp.y += ((und - 0.5) + (und2 - 0.5) * 0.45) * uWobble;
+  vW = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+const MIST_FRAG = /* glsl */`
+uniform sampler2D uShoreTex;
+uniform float uSeed;
+uniform float uLayerAlpha;
+uniform float uMistAmt;
+varying vec3 vW;
+${GLSL_COMMON}
+void main(){
+  vec2 uv = vW.xz / (2.0 * 528.0) + 0.5;
+  float sp = texture2D(uShoreTex, uv).r;
+  // proximity to the waterline: laps at cliff feet, frays over shallows
+  float wS = smoothstep(0.10, 0.80, sp);
+  float r = length(vW.xz);
+  float rim = smoothstep(105.0, 200.0, r) * (1.0 - smoothstep(360.0, 545.0, r));
+  vec2 pp = vW.xz * 0.0085 + vec2(uSeed * 13.7, uSeed * 4.1);
+  float drift = uTime * (0.010 + 0.007 * uSeed);
+  float n  = fbmN(pp + vec2(drift, drift * 0.35), 4);
+  float n2 = fbmN(pp * 2.6 - vec2(drift * 1.7, drift * 0.6) + 5.0, 3);
+  float wisp = smoothstep(0.40, 0.84, n * 0.72 + n2 * 0.28 + 0.16 * wS);
+  vec3 vdir = normalize(vW - cameraPosition);
+  float graze = 1.0 - abs(vdir.y);
+  float viewFade = 0.10 + 0.90 * pow(graze, 1.8);
+  // the eastern pass holds the thickest, most luminous veil at dawn
+  float passBoost = 1.0 + 0.35 * pow(max(dot(normalize(vW.xz), normalize(uSunDir.xz)), 0.0), 7.0);
+  float alpha = wS * rim * wisp * viewFade * uMistAmt * uLayerAlpha * passBoost;
+  alpha = clamp(alpha, 0.0, 0.85);
+  // forward-scattered dawn light: cool lavender away from the sun, luminous rose-gold into it
+  float fwd = pow(max(dot(vdir, uSunDir), 0.0), 3.2);
+  vec3 cool = uMistCool * (0.52 + 0.35 * uDayness);
+  vec3 warm = uMistWarm + uSunCol * 0.10;
+  vec3 col = mix(cool, warm, clamp(0.18 + 0.82 * fwd, 0.0, 1.0));
+  alpha *= 0.55 + 0.45 * fwd;
+  gl_FragColor = vec4(col, alpha);
+}`;
+
+function makeMistBand(y, inner, outer, radialSeg, angSeg) {
+  const g = new THREE.BufferGeometry();
+  const pos = [], idx = [];
+  for (let j = 0; j <= radialSeg; j++) {
+    const r = lerp(inner, outer, j / radialSeg);
+    for (let i = 0; i <= angSeg; i++) {
+      const a = i / angSeg * TAU;
+      pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+    }
+  }
+  for (let j = 0; j < radialSeg; j++) for (let i = 0; i < angSeg; i++) {
+    const a = j * (angSeg + 1) + i, b = a + 1, c = a + angSeg + 1, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+const mistLayers = [];
+[
+  { y: 1.8,  inner: 100, outer: 548, seed: 0.31, a: 0.30, wob: 2.2 },
+  { y: 5.6,  inner: 112, outer: 548, seed: 0.73, a: 0.24, wob: 3.8 },
+  { y: 11.5, inner: 132, outer: 548, seed: 0.17, a: 0.18, wob: 5.4 },
+  { y: 19.0, inner: 160, outer: 548, seed: 0.59, a: 0.13, wob: 7.5 },
+].forEach((L, i) => {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: SU.uTime, uSunDir: SU.uSunDir, uSunElev: SU.uSunElev, uZenith: SU.uZenith, uHorSun: SU.uHorSun, uHorAnti: SU.uHorAnti,
+      uGlow: SU.uGlow, uSunCol: SU.uSunCol, uSunLight: SU.uSunLight, uCloudLit: SU.uCloudLit, uCloudShd: SU.uCloudShd,
+      uMistCool: SU.uMistCool, uMistWarm: SU.uMistWarm, uDayness: SU.uDayness, uScatter: SU.uScatter, uHaloAmt: SU.uHaloAmt,
+      uMistAmt: SU.uMistAmt, uShoreTex: { value: shoreProx }, uSeed: { value: L.seed }, uLayerAlpha: { value: L.a }, uWobble: { value: L.wob },
+    },
+    vertexShader: MIST_VERT, fragmentShader: MIST_FRAG,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(makeMistBand(L.y, L.inner, L.outer, 10, 220), mat);
+  mesh.renderOrder = 4 + i;
+  mesh.frustumCulled = false;
+  mesh.matrixAutoUpdate = false;
+  scene.add(mesh);
+  mistLayers.push(mesh);
+});
+
+/* ---- horizon profile of the eastern saddle from the home viewpoint ---- */
+function computePassHorizon() {
+  let best = -90;
+  const cx = Math.cos(SUN_AZ), cz = Math.sin(SUN_AZ);
+  for (let d = 60; d <= 760; d += 2.5) {
+    const x = HOME_POS.x + cx * d, z = HOME_POS.z + cz * d;
+    const h = sampleTerrain(x, z);
+    const el = Math.atan2(h - HOME_POS.y, d) * DEG;
+    if (el > best) best = el;
+  }
+  return best;
+}
+const PASS_EL = computePassHorizon();
+/* ==========================================================================
+   OCEAN — 8-wave Gerstner sea, Fresnel sky reflection, sun glitter,
+   Beer–Lambert depth colour, backlit SSS crests, whitecaps & shore foam
+   ========================================================================== */
+const WAVE_DEFS = [
+  // travel azimuth (deg), wavelength, amplitude, steepness, phase
+  [178, 96.0, 0.46, 0.55, 0.0],
+  [166, 66.0, 0.33, 0.55, 1.3],
+  [196, 45.0, 0.25, 0.50, 2.1],
+  [158, 31.0, 0.185, 0.50, 0.7],
+  [204, 22.0, 0.125, 0.45, 3.4],
+  [172, 15.5, 0.085, 0.45, 4.2],
+  [148, 10.5, 0.058, 0.40, 1.9],
+  [214, 7.2, 0.038, 0.40, 5.1],
+];
+const NWAVES = WAVE_DEFS.length, NWAVE_V = 5;
+const waveA = [], waveB = [];
+const _wDir = new THREE.Vector2();
+for (let i = 0; i < NWAVES; i++) {
+  const [deg, L, A, Q, ph] = WAVE_DEFS[i];
+  const a = deg * Math.PI / 180;
+  _wDir.set(Math.cos(a), Math.sin(a));
+  const k = TAU / L;
+  const om = Math.sqrt(9.81 * k) * 0.86;
+  waveA.push(new THREE.Vector4(_wDir.x, _wDir.y, A, L));
+  waveB.push(new THREE.Vector4(Q, ph, om, 0));
+}
+
+const OCEAN_UNI = {
+  uHeightTex: { value: heightTex },
+  uShoreTex: { value: shoreProx },
+  uExt: { value: EXT },
+  uWaveA: { value: waveA },
+  uWaveB: { value: waveB },
+  uDetail: { value: 0 },
+  uRippleAmp: { value: 0.98 },
+  uShadowAmt: { value: 1.0 },
+  uShallowCol: { value: new THREE.Color(0.050, 0.42, 0.36) },
+  uDeepCol: { value: new THREE.Color(0.008, 0.044, 0.060) },
+};
+
+const OCEAN_VERT = /* glsl */`
+uniform float uTime;
+uniform sampler2D uHeightTex;
+uniform float uExt;
+uniform vec4 uWaveA[${NWAVES}];
+uniform vec4 uWaveB[${NWAVES}];
+varying vec3 vWorld;
+varying vec3 vNrm;
+varying float vWaveH;
+varying float vShore;
+varying float vDepthV;
+void main(){
+  vec4 wp4 = modelMatrix * vec4(position, 1.0);
+  vec3 wp = wp4.xyz;
+  float th = texture2D(uHeightTex, wp.xz / (2.0 * uExt) + 0.5).r;
+  float depth = max(-th, 0.0);
+  float shoreAtten = smoothstep(0.0, 5.5, depth);
+  float ampScale = shoreAtten * (0.50 + 0.50 * smoothstep(3.0, 26.0, depth));
+  vec3 disp = vec3(0.0);
+  vec3 T = vec3(1.0, 0.0, 0.0);
+  vec3 B = vec3(0.0, 0.0, 1.0);
+  float totalA = 0.0;
+  for (int i = 0; i < ${NWAVE_V}; i++) {
+    vec2 D = uWaveA[i].xy;
+    float A = uWaveA[i].z * ampScale;
+    float k = 6.2831853 / uWaveA[i].w;
+    float Q = uWaveB[i].x;
+    float ph = k * dot(D, wp.xz) - uWaveB[i].z * uTime + uWaveB[i].y;
+    float c = cos(ph), s = sin(ph);
+    disp.x += Q * A * D.x * c;
+    disp.z += Q * A * D.y * c;
+    disp.y += A * s;
+    float ka = k * A;
+    T += vec3(-Q * ka * D.x * D.x * s, ka * D.x * c, -Q * ka * D.x * D.y * s);
+    B += vec3(-Q * ka * D.x * D.y * s, ka * D.y * c, -Q * ka * D.y * D.y * s);
+    totalA += A;
+  }
+  vec3 P = wp + disp;
+  vNrm = normalize(cross(B, T));
+  vWorld = P;
+  vWaveH = disp.y / max(totalA, 0.06);
+  vShore = shoreAtten;
+  vDepthV = depth;
+  gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0);
+}`;
+
+const OCEAN_FRAG = /* glsl */`
+uniform sampler2D uHeightTex;
+uniform sampler2D uShoreTex;
+uniform float uExt;
+uniform vec4 uWaveA[${NWAVES}];
+uniform vec4 uWaveB[${NWAVES}];
+uniform float uDetail;
+uniform float uRippleAmp;
+uniform float uShadowAmt;
+uniform vec3 uShallowCol;
+uniform vec3 uDeepCol;
+varying vec3 vWorld;
+varying vec3 vNrm;
+varying float vWaveH;
+varying float vShore;
+varying float vDepthV;
+${GLSL_COMMON}
+
+// dual-octave wind-ripple field: anisotropic, stretched along the swell direction
+float rippleH(vec2 p, float t){
+  vec2 q0 = vec2(p.x * 0.80 + p.y * 0.60, -p.x * 0.60 + p.y * 0.80);   // rotate off-axis
+  vec2 q = vec2(q0.x * 0.27, q0.y * 0.58);
+  float h = vnoise(q + vec2(t * 0.20, t * 0.06)) * 0.50;
+  h += vnoise(vec2(q.x * 0.55 + q.y * 1.85, q.y * 0.45 - q.x * 1.15) + vec2(-t * 0.34, t * 0.18) + 5.0) * 0.30;
+  h += vnoise(p * 1.85 + vec2(t * 0.52, -t * 0.40) + 11.0) * 0.13;
+  if (uDetail > 0.5) h += vnoise(p * 4.6 + vec2(-t * 0.85, t * 0.66) + 23.0) * 0.075;
+  return h;
+}
+
+// cheap ray-marched mountain reflection: returns dark rock silhouette or sky
+vec3 reflectWorld(vec3 wp, vec3 R, vec3 skyCol){
+  float t = 6.0;
+  vec3 p = wp + R * t;
+  for (int i = 0; i < 9; i++) {
+    float h = texture2D(uHeightTex, p.xz / (2.0 * uExt) + 0.5).r;
+    if (p.y < h + 1.5) {
+      float d = length(p - wp);
+      float haze = clamp(1.0 - exp(-d * 0.0015), 0.0, 0.92);
+      vec3 rock = vec3(0.030, 0.028, 0.036) * (0.55 + 0.7 * uDayness) + uSunLight * (uSunI * 0.004);
+      return mix(rock, skyCol, haze);
+    }
+    t *= 1.75; p = wp + R * t;
+    if (t > 640.0) break;
+  }
+  return skyCol;
+}
+
+// soft terrain shadow cast across the water at low sun (heightmap ray march)
+float sunShadowWM(vec3 wp, vec3 L){
+  if (L.y > 0.50) return 1.0;
+  vec2 d2 = L.xz / max(length(L.xz), 1e-4);
+  float rdy = max(L.y, 0.022);
+  float sh = 1.0;
+  float t = 6.0;
+  for (int i = 0; i < 8; i++) {
+    vec2 q = wp.xz + d2 * t;
+    float h = texture2D(uHeightTex, q / (2.0 * uExt) + 0.5).r;
+    float rayH = wp.y + rdy * t;
+    float soft = 1.4 + t * 0.016;
+    sh = min(sh, smoothstep(-soft, soft, rayH - h));
+    if (t > 420.0) break;
+    t *= 1.92;
+  }
+  return mix(1.0, sh, uShadowAmt);
+}
+
+void main(){
+  vec2 huv = vWorld.xz / (2.0 * uExt) + 0.5;
+  float depth = max(-texture2D(uHeightTex, huv).r, 0.0);
+  float shoreP = texture2D(uShoreTex, huv).r;
+  float depthV = max(vDepthV, 0.0);
+  float dist = length(vWorld - cameraPosition);
+  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 L = normalize(uSunDir);
+
+  /* ---------- surface normal: vertex Gerstner normal + pixel detail ---------- */
+  float lod = 1.0 - smoothstep(90.0, 460.0, dist);
+  vec2 pp = vWorld.xz;
+  float r0 = rippleH(pp, uTime);
+  float rx = rippleH(pp + vec2(0.55, 0.0), uTime);
+  float rz = rippleH(pp + vec2(0.0, 0.30), uTime);
+  vec2 grad = vec2((rx - r0) / 0.55, (rz - r0) / 0.30) * uRippleAmp * (0.40 + 0.60 * lod);
+  // glassy wind lanes: ripples calm in slicks and bunch in streaks
+  float slick = 0.62 + 0.42 * vnoise(vec2(pp.x * 0.030, pp.y * 0.105) + vec2(uTime * 0.02, 0.0));
+  grad *= slick;
+  for (int i = ${NWAVE_V}; i < ${NWAVES}; i++) {
+    vec2 D = uWaveA[i].xy;
+    float k = 6.2831853 / uWaveA[i].w;
+    float ph = k * dot(D, pp) - uWaveB[i].z * uTime + uWaveB[i].y;
+    grad += D * (k * uWaveA[i].z * cos(ph)) * 2.1 * (0.35 + 0.65 * lod);
+  }
+  vec3 N = normalize(vNrm + vec3(-grad.x, 0.0, -grad.y));
+  float NoV = max(dot(N, V), 0.0);
+  float sh = sunShadowWM(vWorld, L);
+  vec3 sunLit = uSunLight * (uSunI * 0.30) * sh;
+
+  /* ---------- Beer–Lambert water column ---------- */
+  float path = depth * 1.25 + depthV * 0.35;
+  vec3 Tr = exp(-vec3(0.50, 0.105, 0.068) * path);
+  // lit seabed with caustic shimmer in the shallows
+  float sbN = fbmN(vWorld.xz * 0.09, 2);
+  float ca = vnoise(vWorld.xz * 0.55 + vec2(uTime * 0.35, -uTime * 0.22));
+  float ca2 = vnoise(vWorld.xz * 0.95 - vec2(uTime * 0.29, uTime * 0.31) + 4.0);
+  float caustic = smoothstep(0.30, 0.85, 1.0 - abs(ca - ca2) * 2.4);
+  vec3 seabed = mix(vec3(0.16, 0.21, 0.17), vec3(0.40, 0.35, 0.26), sbN);
+  seabed *= 0.45 + 0.75 * caustic * exp(-depth * 0.16);
+  vec3 amb = (uZenith * 0.55 + uHorSun * 0.22) * (0.45 + 0.55 * uDayness) + uSunLight * (uSunI * 0.055);
+  vec3 floorCol = seabed * (amb * 1.6 + sunLit * (0.45 + 0.55 * clamp(N.y, 0.0, 1.0)));
+  float shal = smoothstep(0.16, 0.92, shoreP);
+  vec3 inscatter = mix(uShallowCol, uDeepCol, 1.0 - exp(-depth * 0.085));
+  inscatter = mix(inscatter, uShallowCol * 1.12, shal * 0.74);          // aqua shelf hugging every rock
+  vec3 refr = floorCol * Tr + inscatter * (1.0 - Tr);
+  refr += uShallowCol * 0.13 * shal * (0.5 + 0.5 * uDayness);            // shallow scatter halo
+
+  /* ---------- Fresnel reflection: sky + ray-marched rock silhouettes ---------- */
+  vec3 Rf = reflect(-V, N);
+  if (Rf.y < 0.015) Rf.y = 0.015 + abs(Rf.y) * 0.4;
+  vec3 skyR = skyBase(normalize(Rf));
+  vec3 refl = reflectWorld(vWorld, normalize(Rf), skyR) * 0.94;
+  float F = 0.022 + 0.978 * pow(1.0 - NoV, 5.0);
+  vec3 col = mix(refr, refl, clamp(F, 0.0, 1.0));
+
+  /* ---------- sparkling sun glitter path (mirror-lobe) ---------- */
+  vec3 Rv = reflect(-V, N);
+  float mirror = clamp(dot(Rv, L), 0.0, 1.0);
+  float tw = vnoise(vWorld.xz * 2.1 + vec2(uTime * 1.9, uTime * 0.8));
+  float tw2 = vnoise(vWorld.xz * 5.4 - vec2(uTime * 2.6, uTime * 1.4));
+  float sparkle = smoothstep(0.30, 0.95, tw) * 0.58 + smoothstep(0.30, 0.90, tw2) * 0.42;
+  float farG = smoothstep(20.0, 190.0, dist);
+  float sharp = pow(mirror, 900.0) * 24.0 * (0.30 + 1.9 * sparkle * (0.25 + 0.75 * farG));
+  float broad = pow(mirror, 120.0) * 1.45 * (0.55 + 0.95 * sparkle);
+  col += uSunCol * (uSunI * sh * (broad + sharp) * (0.16 + F) * 0.85);
+
+  /* ---------- backlit subsurface scattering in crests ---------- */
+  float toward = pow(clamp(dot(-V, L), 0.0, 1.0), 2.2);
+  float crest = smoothstep(0.06, 0.80, vWaveH);
+  float sssN = vnoise(vWorld.xz * 0.8 + vec2(uTime * 0.3, uTime * 0.12));
+  vec3 sssCol = mix(vec3(0.035, 0.52, 0.30), vec3(0.82, 0.63, 0.22), 0.55 * toward);
+  float sss = toward * (crest * 0.95 + 0.10) * (0.55 + 0.7 * sssN) * sh * smoothstep(-3.5, 2.0, uSunElev);
+  col += sssCol * sss * (uSunI * 0.36 + 0.05) * (0.35 + 0.65 * uDayness);
+
+  /* ---------- crest whitecaps ---------- */
+  float rip = vnoise(vWorld.xz * 1.7 + vec2(uTime * 0.4, uTime * 0.15));
+  float wcap = smoothstep(0.60, 0.94, vWaveH + (rip - 0.5) * 0.32) * smoothstep(0.30, 0.84, rip + 0.25 * vWaveH);
+  wcap *= 0.95 * vShore * smoothstep(1.5, 6.0, depth);
+
+  /* ---------- crashing shoreline foam rings on the shoreline distance field ---------- */
+  float foamBand = smoothstep(0.05, 0.35, shoreP) * (1.0 - 0.35 * smoothstep(0.80, 1.0, shoreP));
+  float nz = fbmN(vWorld.xz * 0.42 + vec2(uTime * 0.06, 0.0), 3);
+  float rings = 0.5 + 0.5 * sin((1.0 - shoreP) * 13.0 - uTime * 1.75 + nz * 6.5);
+  float lace = smoothstep(0.30, 0.78, nz * 0.62 + 0.5 * vnoise(vWorld.xz * 1.9 + vec2(uTime * 0.2, -uTime * 0.1)));
+  float rings2 = 0.5 + 0.5 * sin((1.0 - shoreP) * 25.0 - uTime * 2.1 + nz * 9.0);
+  float edge = smoothstep(0.72, 0.97, shoreP) * (0.30 + 0.70 * smoothstep(0.34, 0.74, lace)) * (0.65 + 0.45 * rings2);
+  float shoreFoam = clamp(edge * 1.15 + foamBand * (0.10 + 0.95 * pow(rings, 2.6)) * smoothstep(0.36, 0.72, lace) * 1.55, 0.0, 1.0);
+  float foam = clamp(wcap + shoreFoam, 0.0, 1.0);
+
+  vec3 foamSun = mix(uSunLight, vec3(dot(uSunLight, vec3(0.3333))), 0.35);
+  vec3 foamLight = foamSun * (uSunI * 0.26) * sh * (0.22 + 0.78 * max(L.y, 0.0)) + amb * 1.05 + vec3(0.16, 0.17, 0.20) * (0.45 + 0.55 * uDayness);
+  vec3 foamCol = vec3(0.92, 0.94, 0.96) * foamLight;
+  foamCol *= 0.80 + 0.34 * vnoise(vWorld.xz * 3.3 + vec2(uTime * 0.35, -uTime * 0.2));
+  col = mix(col, foamCol, foam);
+
+  col = aerialPerspective(col, vWorld);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const oceanMat = new THREE.ShaderMaterial({
+  uniforms: Object.assign({}, SU, OCEAN_UNI),
+  vertexShader: OCEAN_VERT,
+  fragmentShader: OCEAN_FRAG,
+});
+const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEG, OCEAN_SEG);
+oceanGeo.rotateX(-Math.PI / 2);
+const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+ocean.frustumCulled = false;
+ocean.matrixAutoUpdate = false;
+ocean.renderOrder = 1;
+scene.add(ocean);
+/* ==========================================================================
+   SKY — scattering dome, sun disc, halo, crepuscular shafts, layered clouds
+   ========================================================================== */
+const SKY_FRAG = /* glsl */`
+uniform float uCloudCover;
+varying vec3 vDir;
+${GLSL_COMMON}
+
+float fbmS(vec2 p, int oct){
+  float s = 0.0, a = 0.5;
+  mat2 R = mat2(0.80, 0.60, -0.60, 0.80);
+  for (int i = 0; i < 6; i++) { if (i >= oct) break; s += a * vnoise(p); p = R * p * 2.03 + vec2(11.7, 5.3); a *= 0.5; }
+  return s;
+}
+
+vec4 cloudLayers(vec3 dir){
+  float y = dir.y;
+  if (y < 0.004) return vec4(0.0);
+  float inv = 1.0 / (y + 0.085);
+  vec2 p = dir.xz * inv;
+  vec2 sh = uSunDir.xz / max(length(uSunDir.xz), 1e-4);
+  // high cirrus streaks, stretched and drifting slowly
+  vec2 q1 = p * vec2(0.40, 0.40) + vec2(uTime * 0.0032, 0.0);
+  vec2 q1s = q1 * vec2(0.55, 1.85);
+  float c1 = clamp((fbmS(q1s + 3.1, 5) - 0.5) * 2.9 + 0.5, 0.0, 1.0);
+  // lower stratocumulus banks
+  vec2 q2 = p * vec2(0.88, 0.80) + vec2(-uTime * 0.0058, uTime * 0.0016) + vec2(9.2, 4.7);
+  float c2 = clamp((fbmS(q2, 4) - 0.5) * 2.9 + 0.5, 0.0, 1.0);
+  // large-scale coverage field so the sky keeps open windows
+  float big = clamp((fbmS(p * 0.21 + vec2(1.7 + uTime * 0.0011, -0.4), 3) - 0.5) * 2.2 + 0.5, 0.0, 1.0);
+  float cover = uCloudCover;
+  float d1 = smoothstep(0.52, 0.86, c1 * 0.80 + big * 0.26) * 0.70;
+  float d2 = smoothstep(0.46 - cover * 0.14, 0.72 - cover * 0.12, c2 * 0.78 + big * 0.28) * 0.96;
+  float dens = clamp(d1 + d2 * (1.0 - d1 * 0.55), 0.0, 1.0);
+  dens *= smoothstep(0.004, 0.075, y) * (1.0 - 0.55 * smoothstep(0.50, 0.95, y));
+  if (dens < 0.004) return vec4(0.0);
+
+  // lighting from density gradients sampled toward the sun's azimuth
+  float nearSun = pow(max(dot(normalize(dir.xz), sh), 0.0), 2.0);
+  float c1b = clamp((fbmS((q1 + sh * 0.16) * vec2(0.55, 1.85) + 3.1, 3) - 0.5) * 2.9 + 0.5, 0.0, 1.0);
+  float c2b = clamp((fbmS(q2 + sh * 0.20, 3) - 0.5) * 2.9 + 0.5, 0.0, 1.0);
+  float edge1 = clamp((c1 - c1b) * 4.5 + 0.5, 0.0, 1.0);
+  float edge2 = clamp((c2 - c2b) * 4.5 + 0.5, 0.0, 1.0);
+  float lowSun = 1.0 - smoothstep(5.0, 27.0, uSunElev);
+  float lit = clamp(0.06 + 0.26 * nearSun + 0.92 * (edge2 - 0.42) + 0.36 * (edge1 - 0.42) * nearSun + 0.16 * lowSun * nearSun, 0.0, 1.0);
+
+  vec3 col = mix(uCloudShd, uCloudLit, lit);
+  // warm underlight + silver lining when the sun sits low behind the layer
+  col += uSunCol * (pow(nearSun, 8.0) * 0.45 + pow(nearSun, 2.5) * 0.06) * (0.35 + 0.65 * lowSun) * (1.0 - 0.5 * dens);
+  // thick cores: cooler, darker bellies
+  col *= mix(1.0, 0.62 + 0.38 * edge2, 1.0 - 0.35 * lit);
+  // thin stratus melts into the horizon haze
+  dens *= mix(1.0, 0.55, exp(-max(y, 0.0) * 14.0));
+  return vec4(col, dens);
+}
+
+void main(){
+  vec3 dir = normalize(vDir);
+  vec3 col = skyBase(dir);
+
+  // faint stars in the indigo before dawn
+  float starAmt = (1.0 - smoothstep(0.02, 0.42, uDayness)) * smoothstep(0.04, 0.30, dir.y);
+  if (starAmt > 0.002) {
+    vec2 sp = dir.xz / (dir.y + 0.30) * 42.0;
+    vec2 cell = floor(sp);
+    vec2 f = fract(sp) - 0.5 - (vec2(hash21(cell + 3.1), hash21(cell + 7.7)) - 0.5) * 0.55;
+    float rnd = hash21(cell);
+    float star = step(0.976, rnd) * smoothstep(0.30, 0.02, length(f));
+    float twk = 0.62 + 0.38 * sin(uTime * (1.2 + rnd * 3.4) + rnd * 47.0);
+    col += vec3(0.72, 0.80, 1.0) * star * twk * starAmt * 0.85;
+  }
+
+  // ---- cloud strata
+  vec4 cl = cloudLayers(dir);
+  col = mix(col, cl.rgb, cl.a);
+
+  // ---- solar disc with limb darkening, halo and shaft fans
+  float d = length(dir - uSunDir);
+  float sunR = 0.0086;
+  float disc = 1.0 - smoothstep(sunR * 0.78, sunR * 1.05, d);
+  float mu = clamp(dot(dir, uSunDir), 0.0, 1.0);
+  float limb = 0.28 + 0.72 * pow(mu, 0.42);
+  float vis = 1.0 - 0.80 * cl.a;
+  col += uSunCol * (disc * limb * 72.0 * vis);
+
+  // Mie forward halo: wide soft bloom + tight core
+  float halo = exp(-d * 9.0) * 0.46 + exp(-d * 2.7) * 0.16;
+  col += uSunCol * halo * uHaloAmt * vis * mix(1.0, 0.55, cl.a);
+
+  // volumetric-style crepuscular shafts fanning from the sun across the saddle
+  if (d < 0.80) {
+    vec2 perp = normalize(vec2(-uSunDir.z, uSunDir.x) + 1e-4);
+    vec2 hv = normalize(dir.xz + 1e-4);
+    vec2 sh2 = normalize(uSunDir.xz + 1e-4);
+    float ang = atan(dot(hv, perp), max(dot(hv, sh2), 1e-3));
+    float elevAng = asin(clamp(dir.y, -1.0, 1.0)) - asin(clamp(uSunDir.y, -1.0, 1.0));
+    float sh1 = fbmS(vec2(ang * 9.0 + 2.0, log(d + 0.02) * 1.1 + uTime * 0.012), 3);
+    float shn = smoothstep(0.46, 0.80, sh1 * 0.75 + 0.25 * vnoise(vec2(ang * 22.0, d * 8.0 - uTime * 0.05)));
+    col += uSunCol * shn * exp(-d * 5.4) * 0.34 * uHaloAmt * vis * smoothstep(-0.02, 0.10, dir.y - uSunDir.y + 0.14 + elevAng * 0.25);
+  }
+
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: Object.assign({}, SU, { uCloudCover: SU.uCloudCover }),
+  vertexShader: /* glsl */`
+    varying vec3 vDir;
+    void main(){
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: SKY_FRAG,
+  side: THREE.BackSide,
+  depthWrite: false,
+  depthTest: false,
+  fog: false,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(4200, 64, 40), skyMat);
+sky.renderOrder = -1000;
+sky.frustumCulled = false;
+scene.add(sky);
+/* ==========================================================================
+   POST — HDR composer, restrained bloom, screen-space god rays, vignette
+   ========================================================================== */
+const GodShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uSunPos: { value: new THREE.Vector2(0.5, 0.5) },
+    uAspect: { value: 1 },
+    uStrength: { value: 0.09 },
+    uVis: { value: 0 },
+    uTime: { value: 0 },
+    uRayCol: { value: new THREE.Color(1, 0.75, 0.5) },
+  },
+  vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform vec2 uSunPos;
+    uniform float uAspect, uStrength, uVis, uTime;
+    uniform vec3 uRayCol;
+    varying vec2 vUv;
+    float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); float a = h21(i), b = h21(i+vec2(1,0)), c = h21(i+vec2(0,1)), d = h21(i+vec2(1,1)); return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }
+    void main(){
+      vec3 col = texture2D(tDiffuse, vUv).rgb;
+      if (uVis > 0.002) {
+        vec2 delta = (uSunPos - vUv) / 14.0;
+        vec2 p = vUv;
+        float acc = 0.0, w = 1.0, wsum = 0.0;
+        for (int i = 0; i < 14; i++) {
+          p += delta;
+          vec3 s = texture2D(tDiffuse, clamp(p, vec2(0.002), vec2(0.998))).rgb;
+          float lum = dot(s, vec3(0.30, 0.55, 0.15));
+          acc += max(lum - 1.45, 0.0) * w;
+          wsum += w; w *= 0.93;
+        }
+        acc /= wsum;
+        vec2 rel = (vUv - uSunPos) * vec2(uAspect, 1.0);
+        float d = length(rel);
+        float ang = atan(rel.y, rel.x);
+        float streak = 0.52 + 0.48 * vn(vec2(ang * 6.5, d * 2.2 - uTime * 0.03));
+        float mask = (0.22 + 0.78 * smoothstep(1.30, 0.04, d));
+        col += uRayCol * acc * mask * streak * uStrength * uVis;
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+};
+
+const VignetteShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uVig: { value: 0.42 },
+    uGrain: { value: 0.022 },
+    uWarm: { value: 1.0 },
+  },
+  vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform float uTime, uVig, uGrain, uWarm;
+    varying vec2 vUv;
+    float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.23); return fract(p.x * p.y); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 q = (vUv - 0.5) * vec2(1.04, 1.14);
+      float r = length(q);
+      // filmic vignette: deep but never crushed
+      float v = 1.0 - smoothstep(0.28, 0.88, r) * uVig;
+      c *= v;
+      // faint warm lift in the highs, cool toe in the shadows
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(c * vec3(0.97, 0.99, 1.04), c * vec3(1.035, 1.0, 0.945), smoothstep(0.05, 0.65, l) * uWarm);
+      // fine film grain
+      float g = h21(vUv * vec2(1733.0, 997.0) + fract(uTime * 7.31) * 113.0) - 0.5;
+      c += g * uGrain * (0.25 + 0.75 * (1.0 - smoothstep(0.0, 0.9, l)));
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+};
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }));
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(2, 2), 0.42, 0.5, 0.92);
+composer.addPass(bloomPass);
+const godPass = new ShaderPass(GodShader);
+composer.addPass(godPass);
+const outputPass = new OutputPass();
+composer.addPass(outputPass);
+const vigPass = new ShaderPass(VignetteShader);
+composer.addPass(vigPass);
+
+const QUALITY = {
+  balanced: { label: 'Balanced', dprCap: 1.5, bloom: 0.26, radius: 0.40, thresh: 1.05, waves: 2, shadow: 2048, rays: 0.050, grain: 0.016 },
+  ultra:    { label: 'Ultra',    dprCap: 2.0, bloom: 0.32, radius: 0.46, thresh: 1.0, waves: 3, shadow: 4096, rays: 0.065, grain: 0.012 },
+};
+const HOOKS = { quality: null };
+let qualityKey = 'balanced';
+let VIEW_W = 1, VIEW_H = 1;
+
+function applyQuality(key, silent) {
+  qualityKey = key;
+  const Q = QUALITY[key];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.dprCap));
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(VIEW_W, VIEW_H);
+  bloomPass.strength = Q.bloom;
+  bloomPass.radius = Q.radius;
+  bloomPass.threshold = Q.thresh;
+  godPass.uniforms.uStrength.value = Q.rays;
+  OCEAN_UNI.uDetail.value = Q.waves >= 3 ? 1 : 0;
+  vigPass.uniforms.uGrain.value = Q.grain;
+  const ss = Q.shadow;
+  if (sunLight.shadow.mapSize.x !== ss) {
+    sunLight.shadow.mapSize.set(ss, ss);
+    if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+  }
+  if (!silent && HOOKS.quality) HOOKS.quality(key);
+}
+
+function resize() {
+  VIEW_W = Math.max(1, window.innerWidth);
+  VIEW_H = Math.max(1, window.innerHeight);
+  camera.aspect = VIEW_W / VIEW_H;
+  camera.updateProjectionMatrix();
+  renderer.setSize(VIEW_W, VIEW_H, false);
+  composer.setSize(VIEW_W, VIEW_H);
+  godPass.uniforms.uAspect.value = camera.aspect;
+}
+window.addEventListener('resize', resize);
+/* ==========================================================================
+   CAMERA — damped orbit, collision bounds, cinematic drone presets
+   ========================================================================== */
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.9;
+controls.panSpeed = 0.7;
+controls.screenSpacePanning = true;
+controls.zoomToCursor = true;
+controls.minDistance = 3.5;
+controls.maxDistance = 1150;
+controls.minPolarAngle = 0.06;
+controls.maxPolarAngle = Math.PI * 0.66;
+controls.target.copy(HOME_TGT);
+controls.update();
+
+const STATE = {
+  t: 0.38,
+  playing: false,
+  mode: 'free',
+  fovBase: 58,
+  drone: { mode: null, s: 0, blend: 1, roll: 0, fromPos: new THREE.Vector3(), fromTgt: new THREE.Vector3(), fromFov: 58 },
+  sunElev: 3,
+  fps: 60,
+};
+
+function clampCamera() {
+  const p = camera.position;
+  const r = Math.hypot(p.x, p.z);
+  const RMAX = 500;
+  if (r > RMAX) { const s = RMAX / r; p.x *= s; p.z *= s; }
+  const th = sampleTerrain(p.x, p.z);
+  const minY = Math.max(th + 3.2, 2.15);
+  if (p.y < minY) p.y = minY;
+  if (p.y > 430) p.y = 430;
+}
+
+/* ---- path helper: lift control points until the curve clears rock + sea ---- */
+function liftPath(points, minClear, closed, samples = 180) {
+  let curve = null;
+  for (let iter = 0; iter < 7; iter++) {
+    curve = new THREE.CatmullRomCurve3(points, closed, 'centripetal', 0.5);
+    let changed = false;
+    const n = points.length;
+    for (let k = 0; k <= samples; k++) {
+      const u = k / samples;
+      const p = curve.getPoint(u);
+      const th = sampleTerrain(p.x, p.z);
+      const need = Math.max(th + minClear, 2.4);
+      if (p.y < need) {
+        const idx = ((Math.round(u * n) % n) + n) % n;
+        const c = points[idx];
+        const t2 = sampleTerrain(c.x, c.z);
+        c.y = Math.max(c.y + Math.min(need - p.y, 40) * 1.35, t2 + minClear, 2.4);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return new THREE.CatmullRomCurve3(points, closed, 'centripetal', 0.5);
+}
+
+/* ---- Ridge Dive: find the tallest shoulder flanking the pass ---- */
+const diveCrest = (() => {
+  let best = { x: 200, z: -110, h: 120 };
+  for (let az = -0.70; az <= -0.36; az += 0.02) {
+    for (let r = 250; r <= 330; r += 8) {
+      const x = Math.cos(az) * r, z = Math.sin(az) * r;
+      const h = sampleTerrain(x, z);
+      if (h > best.h) best = { x, z, h, az, r };
+    }
+  }
+  return best;
+})();
+const diveCurve = (() => {
+  const cA = Math.atan2(diveCrest.z, diveCrest.x);
+  const cr = Math.hypot(diveCrest.x, diveCrest.z);
+  const ch = diveCrest.h;
+  const cp = (ang, rr, hh) => new THREE.Vector3(Math.cos(ang) * rr, hh, Math.sin(ang) * rr);
+  const pts = [
+    cp(cA - 0.02, cr * 0.96, ch + 30),
+    cp(cA + 0.10, cr * 0.86, ch * 0.76 + 14),
+    cp(cA + 0.30, cr * 0.64, ch * 0.34 + 10),
+    cp(cA + 0.58, 86, 15),
+    cp(cA + 0.98, 42, 5.0),
+    cp(cA + 1.50, 60, 8.5),
+    cp(cA + 2.05, 112, 46),
+    cp(cA + 2.42, 164, Math.min(ch * 0.92, 170)),
+    cp(cA - 0.26, cr * 1.04, ch * 0.98 + 18),
+  ];
+  return liftPath(pts, 9, true, 220);
+})();
+const diveLenInv = 1 / diveCurve.getLength();
+
+/* ---- Cliff Vantage: perch on the caldera rim's western cliff wall ---- */
+const CLIFF_V = (() => {
+  const ang = 3.02;
+  const sh = shoreInfo(ang);
+  let best = { x: 0, z: 0, h: -1 };
+  for (let da = -0.05; da <= 0.05; da += 0.025) {
+    for (let r = sh.R + 20; r <= sh.R + 120; r += 4) {
+      for (let dr = -4; dr <= 4; dr += 2) {
+        const x = Math.cos(ang + da) * (r + dr), z = Math.sin(ang + da) * (r + dr);
+        const h = sampleTerrain(x, z);
+        if (h > best.h) best = { x, z, h };
+      }
+    }
+  }
+  return best;
+})();
+
+/* ---- FPV loop: long east-bound leg aimed straight at the pass ---- */
+const FPV_SPEED = 0.088;
+function fpvPoint(a, out) {
+  out.set(-14 + 112 * Math.cos(a), 2.95 + 0.85 * Math.sin(2 * a + 1.0) + 0.30 * Math.sin(3 * a), 40 * Math.sin(a) + 7 * Math.sin(2 * a + 0.4));
+  return out;
+}
+
+const POSE = { pos: new THREE.Vector3(), tgt: new THREE.Vector3(), fovAdd: 0, jitter: 0 };
+const POSE2 = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+const POSE3 = { pos: new THREE.Vector3(), tgt: new THREE.Vector3() };
+const _fpvA = new THREE.Vector3(), _fpvB = new THREE.Vector3(), _hv1 = new THREE.Vector3(), _hv2 = new THREE.Vector3();
+
+const DRONES = {
+  orbit: {
+    label: 'Drone Orbit', fovAdd: -3, rollGain: 1.15, maxRoll: 0.085, blendDur: 3.8, jitter: 0,
+    pose(s, out) {
+      const th = Math.PI * 0.5 - 0.047 * s;
+      const R = 152 + 15 * Math.sin(th + 0.8);
+      const y = 104 + 22 * Math.sin(th * 2.0 + 0.4) + 8 * Math.sin(th * 0.5 + 1.3);
+      out.pos.set(Math.cos(th) * R, y, Math.sin(th) * R);
+      out.tgt.set(320, 54 + 11 * Math.sin(s * 0.052 + 0.6), 0);
+    },
+  },
+  fpv: {
+    label: 'Wave Skim · FPV', fovAdd: 6, rollGain: 0.55, maxRoll: 0.10, blendDur: 3.4, jitter: 0.006,
+    pose(s, out) {
+      const a = Math.PI * 1.5 + FPV_SPEED * s;
+      fpvPoint(a, out.pos);
+      fpvPoint(a + 0.30, out.tgt);
+      out.tgt.y += 0.85;
+      out.tgt.x += 5.0 * Math.sin(a * 0.5 + 0.4);
+    },
+  },
+  dive: {
+    label: 'Ridge Dive', fovAdd: 3, rollGain: 0.95, maxRoll: 0.16, blendDur: 3.2, jitter: 0,
+    pose(s, out) {
+      const u = ((s / 54) % 1 + 1) % 1;
+      diveCurve.getPointAt(u, out.pos);
+      diveCurve.getPointAt((u + 0.040) % 1, out.tgt);
+      out.tgt.y -= 0.6;
+      // as the dive levels out over the water, lean the gaze out to the pass so dawn stays in frame
+      const w = (sstep(0.10, 0.30, u) * (1 - sstep(0.60, 0.86, u))) * 0.70;
+      if (w > 0.001) {
+        out.tgt.x = out.tgt.x * (1 - w) + (out.pos.x + Math.cos(SUN_AZ) * 170) * w;
+        out.tgt.z = out.tgt.z * (1 - w) + (out.pos.z + Math.sin(SUN_AZ) * 170) * w;
+        out.tgt.y = out.tgt.y * (1 - w) + (out.pos.y + 9) * w;
+      }
+    },
+  },
+  cliff: {
+    label: 'Cliff Vantage', fovAdd: 2, rollGain: 0.0, maxRoll: 0.012, blendDur: 3.0, jitter: 0,
+    pose(s, out) {
+      const bx = CLIFF_V.x, bz = CLIFF_V.z;
+      const by = CLIFF_V.h + 6.2;
+      out.pos.set(bx + 0.7 * Math.sin(s * 0.29), by + 0.36 * Math.sin(s * 0.41 + 1.0), bz + 0.5 * Math.sin(s * 0.22 + 0.7));
+      const yaw = SUN_AZ - 0.13 + 0.022 * Math.sin(s * 0.10);
+      out.tgt.set(out.pos.x + Math.cos(yaw) * 250, out.pos.y - 36 + 3.2 * Math.sin(s * 0.17), out.pos.z + Math.sin(yaw) * 250);
+    },
+  },
+};
+
+function updateFree(dt) {
+  controls.update();
+  clampCamera();
+  // ease FOV back to the lens slider after a drone handed it back
+  if (Math.abs(camera.fov - STATE.fovBase) > 0.02) {
+    camera.fov += (STATE.fovBase - camera.fov) * (1 - Math.exp(-dt * 3.2));
+    camera.updateProjectionMatrix();
+  }
+}
+
+function updateDrone(dt) {
+  const mode = STATE.mode, D = DRONES[mode], DR = STATE.drone;
+  if (DR.mode !== mode) {
+    DR.mode = mode; DR.s = 0; DR.blend = 0; DR.roll = 0;
+    DR.fromPos.copy(camera.position);
+    camera.getWorldDirection(_fpvA);
+    DR.fromTgt.copy(camera.position).addScaledVector(_fpvA, 90);
+    DR.fromFov = camera.fov;
+  }
+  DR.s += dt;
+  D.pose(DR.s, POSE);
+  DR.blend = Math.min(1, DR.blend + dt / D.blendDur);
+  const e = smoother(DR.blend);
+  camera.position.lerpVectors(DR.fromPos, POSE.pos, e);
+  _fpvB.lerpVectors(DR.fromTgt, POSE.tgt, e);
+  if (e < 1) clampCamera();
+  camera.lookAt(_fpvB);
+
+  // bank into turns from the yaw rate of the path
+  let rollT = 0;
+  if (D.rollGain > 0) {
+    D.pose(DR.s + 0.25, POSE2); D.pose(DR.s + 0.35, POSE3);
+    _hv1.subVectors(POSE2.tgt, POSE2.pos); _hv1.y = 0; _hv1.normalize();
+    _hv2.subVectors(POSE3.tgt, POSE3.pos); _hv2.y = 0; _hv2.normalize();
+    const yawRate = Math.atan2(_hv1.x * _hv2.z - _hv1.z * _hv2.x, _hv1.x * _hv2.x + _hv1.z * _hv2.z) / 0.10;
+    rollT = clamp(-yawRate * D.rollGain, -D.maxRoll, D.maxRoll);
+  }
+  if (D.jitter) rollT += D.jitter * (Math.sin(DR.s * 2.7) * 0.6 + Math.sin(DR.s * 6.1 + 1.7) * 0.4);
+  DR.roll += (rollT * e - DR.roll) * (1 - Math.exp(-dt * 2.4));
+  if (Math.abs(DR.roll) > 1e-5) camera.rotateZ(DR.roll);
+
+  const fovT = STATE.fovBase + D.fovAdd;
+  camera.fov += (fovT - camera.fov) * (1 - Math.exp(-dt * 2.6));
+  camera.updateProjectionMatrix();
+  controls.target.copy(_fpvB);
+}
+
+function setMode(mode) {
+  if (mode === STATE.mode) return;
+  STATE.mode = mode;
+  STATE.drone.mode = null;         // restart pose capture + blend next frame
+  if (mode === 'free') {
+    camera.position.copy(camera.position);
+    controls.update();
+  } else {
+    DRONES[mode].pose(0, POSE);
+  }
+  if (window.__uiSetMode) window.__uiSetMode(mode);
+}
+
+function resetView() {
+  STATE.mode = 'free'; STATE.drone.mode = null; STATE.t = 0.38;
+  camera.position.copy(HOME_POS);
+  controls.target.copy(HOME_TGT);
+  camera.fov = STATE.fovBase;
+  camera.updateProjectionMatrix();
+  controls.update();
+  if (window.__uiSetMode) window.__uiSetMode('free');
+  if (window.__uiSetTime) window.__uiSetTime(STATE.t);
+}
+
+/* jump straight onto a drone path at phase s (used by deep links + automated checks) */
+function snapMode(mode, s) {
+  STATE.mode = mode;
+  const DR = STATE.drone;
+  if (mode === 'free') { DR.mode = null; controls.update(); if (window.__uiSetMode) window.__uiSetMode('free'); return; }
+  const D = DRONES[mode];
+  DR.mode = mode; DR.blend = 1; DR.s = s || 0; DR.roll = 0; DR.fromFov = camera.fov;
+  D.pose(DR.s, POSE);
+  camera.position.copy(POSE.pos);
+  controls.target.copy(POSE.tgt);
+  camera.lookAt(POSE.tgt);
+  camera.fov = STATE.fovBase + D.fovAdd;
+  camera.updateProjectionMatrix();
+  if (window.__uiSetMode) window.__uiSetMode(mode);
+}
+/* ==========================================================================
+   SOUND — procedural Web Audio: basin surf, foam fizz, valley breeze,
+   cliff whispers, distant shorebirds, altitude-coupled mix
+   ========================================================================== */
+const Sound = (() => {
+  let ac = null, ready = false, enabled = false;
+  const vols = { master: 0.8, ocean: 0.85, wind: 0.6 };
+  let masterGain, comp, oceanBus, windBus, birdBus, bedFilter, bedGain;
+  let windFilter, windGain, windPan, whisperFilter, whisperGain, whisperPan;
+  const waves = [];
+  let bufPink, bufBrown, bufWhite;
+  let mixClock = 0, birdTimer = 8, rndTimer = 0;
+  let curWind = 0.4, curWhisper = 0.15, curPan = 0, windTarget = 0.4, whisperTarget = 0.15, panTarget = 0;
+  const couple = { alt: 0, shore: 60, day: 0.5, surf: 1, foam: 1, wind: 0.3, low: 1, near: 0.5, high: 0 };
+
+  const volGain = v => Math.pow(clamp(v, 0, 1), 1.6);
+
+  function makeNoise(type, seconds) {
+    const len = Math.floor(ac.sampleRate * seconds);
+    const buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      if (type === 'white') {
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      } else if (type === 'pink') {
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520;
+          b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
+          d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+        }
+      } else {
+        let last = 0;
+        for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.4; }
+      }
+    }
+    return buf;
+  }
+  function loopSrc(buf, rate) {
+    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+    s.playbackRate.value = rate || 1;
+    s.start(0, Math.random() * buf.duration);
+    return s;
+  }
+  function makePan(v) {
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(v, -1, 1); return p; }
+    const g = ac.createGain();
+    g.pan = { value: 0, setTargetAtTime() {}, setValueAtTime() {} };
+    return g;
+  }
+  function bq(type, f, q) { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }
+
+  function build() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = ac.createGain(); masterGain.gain.value = 0;
+    comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -15; comp.knee.value = 22; comp.ratio.value = 5; comp.attack.value = 0.015; comp.release.value = 0.35;
+    masterGain.connect(comp); comp.connect(ac.destination);
+    oceanBus = ac.createGain(); oceanBus.gain.value = 1; oceanBus.connect(masterGain);
+    windBus = ac.createGain(); windBus.gain.value = 1; windBus.connect(masterGain);
+    birdBus = ac.createGain(); birdBus.gain.value = 0; birdBus.connect(masterGain);
+
+    bufPink = makeNoise('pink', 5); bufBrown = makeNoise('brown', 5); bufWhite = makeNoise('white', 3);
+
+    /* deep low-passed brown-noise basin rumble */
+    const bed = loopSrc(bufBrown, 0.85);
+    bedFilter = bq('lowpass', 240, 0.4);
+    bedGain = ac.createGain(); bedGain.gain.value = 0.55;
+    bed.connect(bedFilter); bedFilter.connect(bedGain); bedGain.connect(oceanBus);
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.07;
+    const lfoG = ac.createGain(); lfoG.gain.value = 0.16;
+    lfo.connect(lfoG); lfoG.connect(bedGain.gain); lfo.start();
+
+    /* staggered wave swells + trailing foam fizz */
+    const defs = [
+      { period: 9.2, pan: -0.55, gain: 0.62, bright: 1.00, offset: 0.15 },
+      { period: 12.6, pan: 0.50, gain: 0.56, bright: 0.86, offset: 0.55 },
+      { period: 15.4, pan: -0.12, gain: 0.52, bright: 0.78, offset: 0.34 },
+      { period: 7.8, pan: 0.78, gain: 0.40, bright: 1.12, offset: 0.80 },
+      { period: 18.6, pan: -0.78, gain: 0.44, bright: 0.70, offset: 0.66 },
+    ];
+    defs.forEach((d, i) => {
+      const src = loopSrc(bufPink, 0.85 + 0.3 * Math.random());
+      const filt = bq('lowpass', 380, 0.7);
+      const g = ac.createGain(); g.gain.value = 0;
+      const pan = makePan(d.pan);
+      src.connect(filt); filt.connect(g); g.connect(pan); pan.connect(oceanBus);
+
+      const fsrc = loopSrc(bufWhite, 0.9 + 0.2 * Math.random());
+      const fhp = bq('highpass', 3300, 0.6);
+      const fbp = bq('bandpass', 5100 + 650 * i, 1.0);
+      const fg = ac.createGain(); fg.gain.value = 0;
+      const fpan = makePan(clamp(d.pan * 1.1 + (i % 2 ? 0.1 : -0.1), -1, 1));
+      fsrc.connect(fhp); fhp.connect(fbp); fbp.connect(fg); fg.connect(fpan); fpan.connect(oceanBus);
+
+      waves.push({ period: d.period, gain: d.gain, bright: d.bright, src, filt, g, fsrc, fhp, fbp, fg, next: ac.currentTime + 0.5 + d.offset * d.period });
+    });
+
+    /* valley breeze: band-passed pink noise wandering across the stereo field */
+    const wsrc = loopSrc(bufPink, 0.55);
+    windFilter = bq('bandpass', 420, 0.95);
+    windGain = ac.createGain(); windGain.gain.value = 0;
+    windPan = makePan(0);
+    wsrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(windPan); windPan.connect(windBus);
+
+    /* high cliff whispers: resonant band of white noise, gusted organically */
+    const hsrc = loopSrc(bufWhite, 0.75);
+    const whp = bq('highpass', 2400, 0.6);
+    whisperFilter = bq('bandpass', 4300, 5.5);
+    whisperGain = ac.createGain(); whisperGain.gain.value = 0;
+    whisperPan = makePan(0);
+    hsrc.connect(whp); whp.connect(whisperFilter); whisperFilter.connect(whisperGain); whisperGain.connect(whisperPan); whisperPan.connect(windBus);
+
+    /* distant echo line for the shorebirds */
+    const bdelay = ac.createDelay(1.0); bdelay.delayTime.value = 0.34;
+    const bfb = ac.createGain(); bfb.gain.value = 0.30;
+    const blp = bq('lowpass', 2500, 0.5);
+    birdBus.connect(bdelay); bdelay.connect(blp); blp.connect(bfb); bfb.connect(bdelay); blp.connect(masterGain);
+  }
+
+  function scheduleSwell(v, t0) {
+    const T = v.period * (0.82 + Math.random() * 0.36);
+    const rise = T * 0.30, crash = 0.16, fall = Math.max(0.4, T - rise - crash);
+    const peak = Math.max(0.0002, v.gain * (0.55 + Math.random() * 0.35) * couple.surf);
+    const g = v.g.gain, f = v.filt.frequency;
+    const f0 = 240 + Math.random() * 90, fPeak = (900 + Math.random() * 700) * v.bright, fEnd = 255 + Math.random() * 80;
+    g.cancelScheduledValues(t0);
+    g.setValueAtTime(0.0001, t0);
+    g.exponentialRampToValueAtTime(peak * 0.62, t0 + rise);
+    g.linearRampToValueAtTime(peak, t0 + rise + crash);
+    g.exponentialRampToValueAtTime(0.0001, t0 + rise + crash + fall * 0.58);
+    g.setValueAtTime(0.0001, t0 + rise + crash + fall + 0.4);
+    f.cancelScheduledValues(t0);
+    f.setValueAtTime(f0, t0);
+    f.exponentialRampToValueAtTime(fPeak, t0 + rise + crash);
+    f.exponentialRampToValueAtTime(fEnd, t0 + rise + crash + fall * 0.72);
+    // delicate high-band foam hiss trailing the break
+    const ft = t0 + rise + crash + 0.20 + Math.random() * 0.28;
+    const fp = Math.max(0.0002, (0.15 + Math.random() * 0.13) * v.gain * couple.foam);
+    const fg = v.fg.gain;
+    fg.cancelScheduledValues(Math.max(ft - 0.03, t0));
+    fg.setValueAtTime(0.0001, ft);
+    fg.linearRampToValueAtTime(fp, ft + 0.15);
+    fg.exponentialRampToValueAtTime(0.0001, ft + 0.15 + 1.7 + Math.random() * 2.3);
+    v.next = t0 + T;
+  }
+
+  function birdCall(t0, pan, base, level) {
+    const n = 2 + ((Math.random() * 2) | 0);
+    const gap = 0.16 + Math.random() * 0.10;
+    const g = ac.createGain(); g.gain.value = 1;
+    const bp = bq('bandpass', base * 1.02, 2.0);
+    const p = makePan(pan);
+    g.connect(bp); bp.connect(p); p.connect(birdBus);
+    let t = t0;
+    for (let i = 0; i < n; i++) {
+      const osc = ac.createOscillator(); osc.type = 'sine';
+      const f = base * (0.9 + Math.random() * 0.22) * (1 + 0.045 * i);
+      const dur = 0.16 + Math.random() * 0.14;
+      osc.frequency.setValueAtTime(f * 0.82, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.28, t + dur * 0.38);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.74, t + dur);
+      const sg = ac.createGain();
+      sg.gain.setValueAtTime(0.0001, t);
+      sg.gain.linearRampToValueAtTime(0.135 * level, t + 0.035);
+      sg.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(sg); sg.connect(g);
+      osc.start(t); osc.stop(t + dur + 0.03);
+      t += dur + gap * (0.6 + Math.random() * 0.7);
+    }
+    const ms = Math.ceil((t - ac.currentTime + 3.2) * 1000);
+    setTimeout(() => { try { g.disconnect(); bp.disconnect(); p.disconnect(); } catch (e) {} }, ms);
+  }
+
+  function applyMix() {
+    if (!ready) return;
+    const now = ac.currentTime;
+    masterGain.gain.setTargetAtTime(volGain(vols.master) * (enabled ? 1 : 0), now, enabled ? 0.15 : 0.10);
+    oceanBus.gain.setTargetAtTime(volGain(vols.ocean) * (0.52 + 0.48 * couple.low + 0.20 * couple.near), now, 0.35);
+    windBus.gain.setTargetAtTime(volGain(vols.wind) * (0.42 + 0.40 * couple.wind), now, 0.35);
+    birdBus.gain.setTargetAtTime(volGain(vols.master) * (0.08 + 0.92 * couple.day * couple.day) * 0.85, now, 0.5);
+    bedFilter.frequency.setTargetAtTime(120 + 170 * couple.low + 90 * couple.near, now, 0.5);
+    windFilter.frequency.setTargetAtTime(250 + 520 * couple.high + 110 * curWind, now, 0.5);
+    whisperFilter.frequency.setTargetAtTime(3500 + 1700 * couple.high, now, 0.6);
+  }
+
+  async function enable() {
+    if (!ac) { try { build(); } catch (e) { console.warn('[sound] audio unavailable:', e); return false; } }
+    try { await ac.resume(); } catch (e) {}
+    ready = true; enabled = true;
+    const now = ac.currentTime;
+    waves.forEach(v => { v.next = now + 0.25 + Math.random() * 1.8; v.g.gain.cancelScheduledValues(0); v.g.gain.value = 0.0001; v.fg.gain.cancelScheduledValues(0); v.fg.gain.value = 0.0001; });
+    birdTimer = 10 + Math.random() * 12;
+    applyMix();
+    return true;
+  }
+  function disable() {
+    enabled = false;
+    if (!ac) return;
+    applyMix();
+    setTimeout(() => { if (ac && !enabled && ac.state === 'running') { try { ac.suspend(); } catch (e) {} } }, 420);
+  }
+  function setVolumes(m, o, w) { vols.master = m; vols.ocean = o; vols.wind = w; if (ready) applyMix(); }
+
+  function update(dt, alt, shore, day) {
+    const a = Math.max(alt, 0);
+    couple.alt = a; couple.shore = shore; couple.day = day;
+    couple.low = Math.exp(-a / 42);
+    couple.near = Math.exp(-shore / 95);
+    couple.high = 1 - Math.exp(-a / 85);
+    couple.surf = 0.34 + 0.66 * couple.low;
+    couple.foam = (0.22 + 0.78 * couple.low) * (0.35 + 0.65 * couple.near);
+    couple.wind = 0.30 + 0.85 * couple.high;
+    if (!ready || !enabled || ac.state !== 'running') return;
+
+    mixClock -= dt;
+    if (mixClock <= 0) { mixClock = 0.12; applyMix(); }
+
+    // organic gusting
+    rndTimer -= dt;
+    if (rndTimer <= 0) {
+      rndTimer = 1.6 + Math.random() * 2.8;
+      windTarget = 0.30 + Math.random() * 0.42 + (Math.random() < 0.15 ? 0.30 : 0);
+      whisperTarget = Math.random() < 0.42 ? 0.22 + Math.random() * 0.55 : Math.random() * 0.14;
+      panTarget = Math.random() * 2 - 1;
+    }
+    const kd = 1 - Math.exp(-dt);
+    curWind += (windTarget - curWind) * kd * 0.9;
+    curWhisper += (whisperTarget - curWhisper) * kd * 1.3;
+    curPan += (panTarget - curPan) * kd * 0.45;
+    const now = ac.currentTime;
+    windGain.gain.setTargetAtTime(curWind * couple.wind * 0.55, now, 0.25);
+    windPan.pan.setTargetAtTime(curPan * 0.85, now, 0.35);
+    whisperGain.gain.setTargetAtTime(curWhisper * (0.35 + 0.65 * couple.high) * 0.5, now, 0.22);
+    whisperPan.pan.setTargetAtTime(-curPan * 0.7 + 0.22 * Math.sin(now * 0.31), now, 0.45);
+
+    // schedule the next wave swells inside a short look-ahead window
+    for (let i = 0; i < waves.length; i++) {
+      const v = waves[i];
+      if (v.next - now < 0.7) scheduleSwell(v, Math.max(v.next, now + 0.08));
+    }
+    // sparse distant shorebirds, more present as daylight strengthens
+    birdTimer -= dt;
+    if (birdTimer <= 0) {
+      birdTimer = 10 + Math.random() * 24 + (1 - couple.day) * 26;
+      if (couple.day > 0.22 && Math.random() < 0.88) {
+        birdCall(now + 0.1, (Math.random() * 2 - 1) * 0.9, 1850 + Math.random() * 1450, 0.55 + 0.45 * couple.day);
+      }
+    }
+  }
+
+  return { enable, disable, setVolumes, update, isOn: () => enabled, isReady: () => ready, state: () => (ac ? ac.state : 'none') };
+})();
+/* ==========================================================================
+   ATMOSPHERE, UI WIRING & MAIN LOOP
+   ========================================================================== */
+const waterShallowBase = new THREE.Color(0.036, 0.25, 0.215);
+const waterDeepBase = new THREE.Color(0.006, 0.036, 0.052);
+
+function elevAt(t) {
+  const E = PASS_EL;
+  if (t <= 0.38) return -11 + (E + 0.7 + 11) * Math.pow(clamp(t / 0.38, 0, 1), 1.08);
+  const u = clamp((t - 0.38) / 0.62, 0, 1);
+  return (E + 0.7) + (24 - (E + 0.7)) * Math.pow(u, 0.85);
+}
+
+function updateAtmosphere(t) {
+  const e = elevAt(t);
+  STATE.t = t; STATE.sunElev = e;
+  samplePalette(e);
+  const el = e / DEG, ce = Math.cos(el);
+  SU.uSunDir.value.set(ce * Math.cos(SUN_AZ), Math.sin(el), ce * Math.sin(SUN_AZ)).normalize();
+  SU.uSunElev.value = e;
+  SU.uZenith.value.copy(PAL.zen);
+  SU.uHorSun.value.copy(PAL.hs);
+  SU.uHorAnti.value.copy(PAL.ha);
+  SU.uGlow.value.copy(PAL.gl);
+  SU.uSunCol.value.copy(PAL.sun);
+  SU.uSunLight.value.copy(PAL.light);
+  SU.uSunI.value = PAL.sI;
+  SU.uCloudLit.value.copy(PAL.cLit);
+  SU.uCloudShd.value.copy(PAL.cShd);
+  SU.uMistCool.value.copy(PAL.mist);
+  SU.uMistWarm.value.copy(PAL.mist).lerp(PAL.hs, 0.65);
+  SU.uDayness.value = PAL.day;
+  SU.uScatter.value = PAL.sc;
+  SU.uHaloAmt.value = PAL.halo;
+  SU.uMistAmt.value = lerp(1.0, 0.22, Math.pow(PAL.day, 0.75)); // mist thins as the sun climbs
+
+  sunLight.color.copy(PAL.light);
+  sunLight.intensity = PAL.sI;
+  sunLight.position.copy(SU.uSunDir.value).multiplyScalar(1500);
+  hemiLight.color.copy(PAL.hSky);
+  hemiLight.groundColor.copy(PAL.hGnd);
+  hemiLight.intensity = PAL.hI;
+  renderer.toneMappingExposure = PAL.exp;
+
+  const lvl = 0.30 + 0.72 * PAL.day;
+  OCEAN_UNI.uShallowCol.value.copy(waterShallowBase).multiplyScalar(lvl).lerp(PAL.hs, 0.10 * (1 - PAL.day));
+  OCEAN_UNI.uDeepCol.value.copy(waterDeepBase).multiplyScalar(0.45 + 0.65 * PAL.day);
+  godPass.uniforms.uRayCol.value.copy(PAL.sun).multiplyScalar(0.9);
+  UI.refreshTime(e, t);
+}
+
+const _camFwd = new THREE.Vector3(), _sunP = new THREE.Vector3();
+function updateGodRays() {
+  camera.getWorldDirection(_camFwd);
+  const sunDir = SU.uSunDir.value;
+  const facing = _camFwd.dot(sunDir);
+  let vis = 0;
+  if (facing > 0) {
+    _sunP.copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
+    godPass.uniforms.uSunPos.value.set(_sunP.x * 0.5 + 0.5, _sunP.y * 0.5 + 0.5);
+    const above = sstep(PASS_EL - 0.5, PASS_EL + 1.5, STATE.sunElev);
+    const edge = 1 - sstep(0.80, 1.45, Math.max(Math.abs(_sunP.x), Math.abs(_sunP.y)));
+    vis = above * edge * sstep(0.0, 0.22, facing) * (1 - 0.5 * sstep(5, 20, STATE.sunElev));
+  }
+  godPass.uniforms.uVis.value = vis;
+}
+
+/* ------------------------------------------------------------------ UI ---- */
+const UI = (() => {
+  const $ = id => document.getElementById(id);
+  const el = {
+    deck: $('deck'), deckToggle: $('deckToggle'), timeRng: $('timeRng'), elevRead: $('elevRead'),
+    clockRead: $('clockRead'), phaseRead: $('phaseRead'), playBtn: $('playBtn'), playIco: $('playIco'),
+    camChips: $('camChips'), modeRead: $('modeRead'), fovRng: $('fovRng'), fovRead: $('fovRead'),
+    qualChips: $('qualChips'), qualRead: $('qualRead'),
+    volMaster: $('volMaster'), volOcean: $('volOcean'), volWind: $('volWind'),
+    volMasterV: $('volMasterV'), volOceanV: $('volOceanV'), volWindV: $('volWindV'),
+    audioRead: $('audioRead'), soundBtn: $('soundBtn'), soundLabel: $('soundLabel'), soundSub: $('soundSub'),
+    teleBtn: $('teleBtn'), hideBtn: $('hideBtn'), telemetry: $('telemetry'),
+    tMode: $('tMode'), tAlt: $('tAlt'), tDist: $('tDist'), tFov: $('tFov'), tSun: $('tSun'), tFps: $('tFps'), tBar: $('tBar'),
+    uiRestore: $('uiRestore'), hint: $('hint'), fade: $('fade'), boot: $('boot'),
+  };
+  const MODE_LABEL = { free: 'Free Orbit', orbit: 'Drone Orbit', fpv: 'Wave Skim · FPV', dive: 'Ridge Dive', cliff: 'Cliff Vantage' };
+  const PLAY_PATH = 'M7 4.8v14.4a1 1 0 001.52.85l11.2-7.2a1 1 0 000-1.7L8.52 3.95A1 1 0 007 4.8z';
+  const PAUSE_PATH = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
+
+  function fill(rng) {
+    const min = parseFloat(rng.min), max = parseFloat(rng.max), v = parseFloat(rng.value);
+    rng.style.setProperty('--p', (clamp((v - min) / (max - min), 0, 1) * 100).toFixed(1) + '%');
+  }
+  function setModeUI(mode) {
+    el.camChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.mode === mode));
+    el.modeRead.textContent = MODE_LABEL[mode] || mode;
+    el.tMode.textContent = MODE_LABEL[mode] || mode;
+  }
+  function setPlayUI(playing) {
+    el.playIco.innerHTML = `<path d="${playing ? PAUSE_PATH : PLAY_PATH}"/>`;
+  }
+  function phaseName(e) {
+    if (e < -7) return 'Blue Hour';
+    if (e < -3) return 'Astral Twilight';
+    if (e < -0.5) return 'Dawn Gloaming';
+    if (e < 1.5) return 'First Light';
+    if (e < 5.5) return 'Sunrise';
+    if (e < 11) return 'Golden Hour';
+    return 'Morning Light';
+  }
+  function refreshTime(e, t) {
+    if (!el.elevRead) return;
+    el.elevRead.textContent = `${e >= 0 ? '+' : ''}${e.toFixed(1)}° · ${t.toFixed(3)}`;
+    const mins = 298 + t * 130;
+    const hh = Math.floor(mins / 60), mm = Math.floor(mins % 60);
+    el.clockRead.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    el.phaseRead.textContent = phaseName(e);
+    el.tSun.textContent = `${e >= 0 ? '+' : ''}${e.toFixed(1)}°`;
+    if (document.activeElement !== el.timeRng) el.timeRng.value = String(t);
+    fill(el.timeRng);
+  }
+  function setSoundUI(on) {
+    el.soundBtn.classList.toggle('on', on);
+    el.soundLabel.textContent = on ? 'Sound On' : 'Sound Off';
+    el.soundSub.textContent = on ? 'Surf · breeze · birds' : 'Tap to wake the shore';
+    el.audioRead.textContent = on ? 'Live' : 'Muted';
+  }
+  function toggleCinema(force) {
+    const on = force !== undefined ? force : !document.body.classList.contains('cinema');
+    document.body.classList.toggle('cinema', on);
+    if (!on) document.body.classList.remove('ui-peek');
+  }
+  function setQualityUI(key) {
+    el.qualChips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.q === key));
+    const dpr = Math.min(window.devicePixelRatio || 1, QUALITY[key].dprCap);
+    el.qualRead.textContent = `${QUALITY[key].label} · ${dpr.toFixed(1)}×`;
+  }
+
+  function bind() {
+    el.deckToggle.addEventListener('click', () => el.deck.classList.toggle('collapsed'));
+    el.timeRng.addEventListener('input', () => { setTime(parseFloat(el.timeRng.value)); fill(el.timeRng); });
+    el.playBtn.addEventListener('click', togglePlay);
+    el.camChips.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { setMode(c.dataset.mode); setModeUI(c.dataset.mode); }));
+    el.fovRng.addEventListener('input', () => {
+      STATE.fovBase = parseFloat(el.fovRng.value);
+      el.fovRead.textContent = `${STATE.fovBase.toFixed(0)}°`;
+      fill(el.fovRng);
+    });
+    el.qualChips.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => applyQuality(c.dataset.q)));
+    const vols = () => {
+      const m = parseFloat(el.volMaster.value), o = parseFloat(el.volOcean.value), w = parseFloat(el.volWind.value);
+      el.volMasterV.textContent = Math.round(m * 100); el.volOceanV.textContent = Math.round(o * 100); el.volWindV.textContent = Math.round(w * 100);
+      [el.volMaster, el.volOcean, el.volWind].forEach(fill);
+      Sound.setVolumes(m, o, w);
+    };
+    [el.volMaster, el.volOcean, el.volWind].forEach(r => r.addEventListener('input', vols));
+    vols();
+    el.soundBtn.addEventListener('click', async () => {
+      if (Sound.isOn()) { Sound.disable(); setSoundUI(false); }
+      else {
+        el.soundBtn.style.pointerEvents = 'none';
+        const ok = await Sound.enable();
+        el.soundBtn.style.pointerEvents = '';
+        setSoundUI(ok !== false);
+      }
+    });
+    el.teleBtn.addEventListener('click', () => {
+      const on = !el.telemetry.classList.contains('show');
+      el.telemetry.classList.toggle('show', on);
+      el.teleBtn.classList.toggle('on', on);
+    });
+    el.hideBtn.addEventListener('click', () => toggleCinema(true));
+    el.uiRestore.addEventListener('click', () => toggleCinema(false));
+    let peekTimer = 0;
+    window.addEventListener('pointermove', () => {
+      if (!document.body.classList.contains('cinema')) return;
+      document.body.classList.add('ui-peek');
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => document.body.classList.remove('ui-peek'), 2600);
+    });
+    window.addEventListener('keydown', (ev) => {
+      const tag = ev.target && ev.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') { if (ev.code !== 'KeyH') return; }
+      if (ev.code === 'KeyH') { ev.preventDefault(); toggleCinema(); }
+      else if (ev.code === 'Space') { ev.preventDefault(); togglePlay(); }
+      else if (ev.code === 'KeyR') { resetView(); }
+    });
+    // stop OrbitControls from stealing wheel/pinch while the pointer is over the deck
+    el.deck.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
+    el.deck.addEventListener('pointerdown', e => e.stopPropagation());
+  }
+
+  function init() {
+    bind();
+    setModeUI(STATE.mode);
+    setPlayUI(false);
+    setSoundUI(false);
+    el.fovRng.value = String(STATE.fovBase);
+    el.fovRead.textContent = `${STATE.fovBase}°`;
+    fill(el.fovRng);
+    setQualityUI(qualityKey);
+    refreshTime(STATE.sunElev, STATE.t);
+    for (const k in el) if (el[k] && el[k].tagName === 'INPUT') fill(el[k]);
+    el.timeRng.value = String(STATE.t); fill(el.timeRng);
+  }
+
+  return { init, refreshTime, setModeUI, setPlayUI, setQualityUI, setSoundUI, toggleCinema, phaseName, el };
+})();
+
+window.__uiSetMode = (m) => UI.setModeUI(m);
+window.__uiSetTime = (t) => { UI.refreshTime(elevAt(t), t); };
+HOOKS.quality = (key) => UI.setQualityUI(key);
+
+/* ---- time control ---- */
+let wrapClock = -1;
+function setTime(t) {
+  t = clamp(t, 0, 1);
+  updateAtmosphere(t);
+}
+function setPlaying(on) {
+  STATE.playing = on;
+  UI.setPlayUI(on);
+}
+function togglePlay() {
+  if (!STATE.playing && STATE.t >= 0.999) { setTime(0); }
+  setPlaying(!STATE.playing);
+}
+function stepTime(dt) {
+  if (wrapClock >= 0) {
+    wrapClock += dt;
+    if (wrapClock > 0.62 && STATE.t > 0.5) { updateAtmosphere(0); }
+    if (wrapClock > 1.15) { wrapClock = -1; UI.el.fade.classList.remove('on'); }
+    return;
+  }
+  if (!STATE.playing) return;
+  let t = STATE.t + dt * 0.0055;
+  if (t >= 1) {
+    t = 1; updateAtmosphere(1);
+    if (STATE.playing) { wrapClock = 0; UI.el.fade.classList.add('on'); }
+    return;
+  }
+  updateAtmosphere(t);
+}
+
+/* ---- telemetry ---- */
+let teleClock = 0, fpsFrames = 0, fpsTime = 0, shoreCache = 60;
+function updateTelemetry(dt) {
+  fpsFrames++; fpsTime += dt;
+  if (fpsTime > 0.5) { STATE.fps = fpsFrames / fpsTime; fpsFrames = 0; fpsTime = 0; }
+  teleClock -= dt;
+  if (teleClock > 0) return;
+  teleClock = 0.15;
+  const p = camera.position;
+  const ns = nearestShoreDist(p.x, p.z);
+  shoreCache = Math.max(0, ns.dist);
+  UI.el.tAlt.textContent = `${(p.y - Math.max(0, -0.6)).toFixed(1)} m`;
+  UI.el.tDist.textContent = `${shoreCache.toFixed(0)} m`;
+  UI.el.tFov.textContent = `${camera.fov.toFixed(1)}°`;
+  UI.el.tFps.textContent = `${STATE.fps.toFixed(0)} fps`;
+  UI.el.tBar.style.width = `${clamp(p.y / 160, 0.02, 1) * 100}%`;
+}
+
+/* ---- main loop ---- */
+const clock = new THREE.Clock();
+let booted = false;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  SU.uTime.value += dt;
+
+  stepTime(dt);
+
+  sky.position.copy(camera.position);
+  if (STATE.mode === 'free') updateFree(dt);
+  else updateDrone(dt);
+
+  updateGodRays();
+  godPass.uniforms.uTime.value = SU.uTime.value;
+  vigPass.uniforms.uTime.value = SU.uTime.value;
+
+  updateTelemetry(dt);
+  Sound.update(dt, camera.position.y, shoreCache, PAL.day);
+
+  composer.render();
+
+  if (!booted) {
+    booted = true;
+    requestAnimationFrame(() => {
+      UI.el.boot.classList.add('gone');
+      setTimeout(() => { UI.el.boot.style.display = 'none'; }, 1300);
+    });
+  }
+}
+
+/* ---- boot ---- */
+resize();
+applyQuality('balanced', true);
+updateAtmosphere(STATE.t);
+UI.init();
+animate();
+setTimeout(() => UI.el.hint.classList.add('gone'), 10000);
+
+/* runtime handle for inspection / console tinkering */
+window.SOLSTICE = {
+  STATE, SU, PAL, camera, controls, scene, renderer, composer, applyQuality, setMode, snapMode, setTime, setPlaying, elevAt, PASS_EL,
+  sampleTerrain, heights, DRONES, diveCurve, diveCrest, liftPath, nearestShoreDist, updateAtmosphere, Sound,
+  shoreProxData: shoreProx.image.data, G1, NSEG, EXT, CLIFF_V, terrainMat,
+};
+</script>
+</body>
+</html>
